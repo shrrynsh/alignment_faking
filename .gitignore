@@ -7,3 +7,4 @@ secrets.env
 outputs/
 runs/
 .ipynb_checkpoints/
+logs/
