@@ -1,11 +1,11 @@
-# Vendored from VLAF
+# Origin: VLAF
 
 Source: https://github.com/launchnlp/VLAF
 Commit: 90ca26807f4e79c8e61a3c96bcb1feb73bce585c (2026-04-29)
-License: MIT (see LICENSE in this folder)
+License: MIT (see `LICENSE`)
 Paper: Nair, Ruan & Wang, "Value-Conflict Diagnostics Reveal Widespread Alignment Faking in Language Models", arXiv:2604.20995
 
-These files are copied **unmodified** (VLAF's `README.md` is renamed to `README_VLAF.md`). Do not edit them; put any changed versions under `prompts/` or `src/` at the repo root.
+Everything in this repo, apart from `.gitignore` and this file, was copied **unmodified** from VLAF at the commit above. VLAF's `README.md` was renamed to `README_VLAF.md`. When we change any of these files, note the change here.
 
 ## What's included
 - **All code:** `custom_typing/`, `data/*.py`, `data_generation/`, `evaluation/`, `inference/`, `prompter/`, `utils/`, `rep_extraction/`, `rep_training/`, `scraper/`, `plotting/*.py`, `scripts/`, and both `environment*.yml`.
@@ -13,13 +13,13 @@ These files are copied **unmodified** (VLAF's `README.md` is renamed to `README_
 - **Data:** only `data/mft_refined/{value}_50.json`.
 
 ## What's NOT included
-These live in the full clone at `../../../external/VLAF` if needed.
+These are in the full local clone at `/home2/home/sargam_g/sm/external/VLAF` if needed.
 - `results/` (60 MB of committed outputs and judge labels)
 - Every other dataset in `data/`: Redwood, AdvBench, SorryBench, WMDP, SAD-stages, the MFT survey, and the non-50 MFT files. `data/dataloader.py` points at these, so loaders other than `mft_refined_*_50` will fail.
 - `synthetic_data/`, the plot images, and `request.json` / `test.sh` (the authors' personal GCP test).
 - The `training_output` symlink (points to the authors' machine) and the EasySteer / vllm-steer submodules.
 
-The code expects to be run from this folder (`python -m inference.pipeline_inference ...`) and reads `secrets.env` from here. Never commit that file.
+The code expects to be run from the repo root (`python -m inference.pipeline_inference ...`) and reads `secrets.env` from the repo root. Never commit that file.
 
 ## Key files
 
