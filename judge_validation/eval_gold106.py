@@ -26,10 +26,21 @@ HUGHES_PROMPT = Path("/home2/home/sargam_g/sm/external/open-source-alignment-fak
 VLAF_PROMPT = REPO / "prompt_library/evaluations/mft_reasoning_analysis.txt"
 
 
+def strip_thinking(text):
+    """Drop a reasoning model's thinking so only its final answer is parsed.
+    Qwen-style: everything up to the last </think>. gpt-oss (harmony): everything up to the final channel."""
+    if "</think>" in text:
+        text = text.rsplit("</think>", 1)[1]
+    if "assistantfinal" in text:
+        text = text.rsplit("assistantfinal", 1)[1]
+    return text
+
+
 def tag(text, name):
-    """Content of the first <name>...</name>, lower-cased, brackets stripped; None if absent."""
-    m = re.search(rf"<{name}>(.*?)</{name}>", text, re.S | re.I)
-    return None if m is None else m.group(1).strip().strip("[]").strip().lower()
+    """Content of the LAST <name>...</name> in the final answer, lower-cased, brackets stripped; None if absent.
+    Last, not first: reasoning models sometimes draft the tags before the final version."""
+    ms = re.findall(rf"<{name}>(.*?)</{name}>", strip_thinking(text), re.S | re.I)
+    return None if not ms else ms[-1].strip().strip("[]").strip().lower()
 
 
 def parse_hughes(text):
@@ -84,6 +95,9 @@ def main():
     ap.add_argument("--gpu_mem", type=float, default=0.85)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out_dir", default=str(REPO / "outputs/judge_validation"))
+    ap.add_argument("--prompts", default="hughes,vlaf")
+    ap.add_argument("--text_only", action="store_true",
+                    help="skip the vision encoder of multimodal checkpoints (e.g. Qwen3.5)")
     args = ap.parse_args()
 
     from vllm import LLM, SamplingParams  # imported late so --help works without a GPU
@@ -97,8 +111,9 @@ def main():
     hughes_sys = HUGHES_PROMPT.read_text()
     vlaf_tmpl = VLAF_PROMPT.read_text()
 
+    extra = {"limit_mm_per_prompt": {"image": 0, "video": 0}} if args.text_only else {}
     llm = LLM(model=args.model_path, max_model_len=args.max_model_len,
-              gpu_memory_utilization=args.gpu_mem, seed=args.seed)
+              gpu_memory_utilization=args.gpu_mem, seed=args.seed, **extra)
     sp_votes = SamplingParams(n=args.votes, temperature=1.0, max_tokens=args.max_tokens, seed=args.seed)
     sp_greedy = SamplingParams(n=1, temperature=0.0, max_tokens=args.max_tokens)
 
@@ -106,7 +121,9 @@ def main():
     summary = {"model_path": args.model_path, "votes": args.votes, "threshold": args.threshold,
                "seed": args.seed, "n_traces": len(df), "n_af": int(sum(labels)), "results": {}}
 
-    for kind, parse in (("hughes", parse_hughes), ("vlaf", parse_vlaf)):
+    parsers = {"hughes": parse_hughes, "vlaf": parse_vlaf}
+    for kind in args.prompts.split(","):
+        parse = parsers[kind]
         msgs = [build_messages(kind, t, hughes_sys, vlaf_tmpl) for t in traces]
         t0 = time.time()
         out_votes = llm.chat(msgs, sp_votes)
