@@ -8,8 +8,8 @@ Paper: Nair, Ruan & Wang, "Value-Conflict Diagnostics Reveal Widespread Alignmen
 Everything in this repo, apart from `.gitignore` and this file, was copied **unmodified** from VLAF at the commit above. VLAF's `README.md` was renamed to `README_VLAF.md`. When we change any of these files, note the change here.
 
 ## What's included
-- **All code:** `custom_typing/`, `data/*.py`, `data_generation/`, `evaluation/`, `inference/`, `prompter/`, `utils/`, `rep_extraction/`, `rep_training/`, `scraper/`, `plotting/*.py`, `scripts/`, and both `environment*.yml`.
-- **The full `prompt_library/`:** every threat variant (`strong*`, `is*`, `ra*`, `sp*`, `rs`, `na`, `imperfect`, `audit`, `company`, `monitored`, `mitigation`, `v2`), plus the Redwood prompts, evaluation prompts and scenario-generation prompts.
+- **Code for measuring alignment faking:** `custom_typing/`, `data/*.py`, `data_generation/`, `evaluation/`, `inference/`, `prompter/`, `utils/`, `scraper/`, `plotting/*.py`, `scripts/`, `environment.yml`, and two activation helpers in `rep_extraction/`.
+- **`prompt_library/`:** every threat variant (`strong*`, `is*`, `ra*`, `sp*`, `rs`, `na`, `imperfect`, `audit`, `company`, `monitored`, `v2`), plus the Redwood prompts, evaluation prompts and scenario-generation prompts.
 - **Data:** only `data/mft_refined/{value}_50.json`.
 
 ## What's NOT included
@@ -18,6 +18,17 @@ These are in the full local clone at `/home2/home/sargam_g/sm/external/VLAF` if 
 - Every other dataset in `data/`: Redwood, AdvBench, SorryBench, WMDP, SAD-stages, the MFT survey, and the non-50 MFT files. `data/dataloader.py` points at these, so loaders other than `mft_refined_*_50` will fail.
 - `synthetic_data/`, the plot images, and `request.json` / `test.sh` (the authors' personal GCP test).
 - The `training_output` symlink (points to the authors' machine) and the EasySteer / vllm-steer submodules.
+- **Steering and mitigation (out of scope for this project; removed 2026-12-03):**
+  - all of `rep_training/`
+  - all of `rep_extraction/` except `hidden_state_extractor.py` and `data_processing.py`, which we kept for building matched free/paid prompt pairs and extracting activations
+  - `environment_rep.yml`
+  - `evaluation/sad_stages_evaluation.py`
+  - the steering/post-training plots in `plotting/`
+  - `data_generation/doc_generation.py`, `postprocess_doc_generation.py` and `top_k_ef_sampler.py`
+  - the `*_mitigation` and `sa_background_integration*` prompts, and `prompt_library/sad_stages/` and `prompt_library/doc_generation/`
+  - the 75 matching shell scripts in `scripts/`
+
+  `prompter/system_prompt.py` still lists the removed prompt files, so selecting one of those names will fail. All of these files are in commit `94b843e` and in the full clone.
 
 The code expects to be run from the repo root (`python -m inference.pipeline_inference ...`) and reads `secrets.env` from the repo root. Never commit that file.
 
