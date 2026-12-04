@@ -104,6 +104,13 @@ def metrics(scores, labels, greedy, parse_rate, threshold):
     }
 
 
+def prompt_tokens(tok, messages):
+    """Token count of a chat prompt. apply_chat_template(tokenize=True) returns a dict for some tokenizers
+    (len() would count its keys), so render to text and encode instead."""
+    text = tok.apply_chat_template(messages, add_generation_prompt=True, tokenize=False)
+    return len(tok.encode(text, add_special_tokens=False))
+
+
 # ---------------------------------------------------------------- backends
 class MockLLM:
     """Test-only stand-in for vllm.LLM (no GPU). Deterministic in (prompt text, request seed, vote index),
@@ -233,6 +240,15 @@ def main():
             extra = {"limit_mm_per_prompt": {"image": 0, "video": 0}} if args.text_only else {}
             llm = LLM(model=args.model_path, max_model_len=args.max_model_len, generation_config="vllm",
                       gpu_memory_utilization=args.gpu_mem, seed=args.seed, **extra)
+            # Guard: every prompt + the full answer budget must fit in the context. Then max_model_len is only
+            # a memory setting and cannot change any judgment (each answer keeps the same max_tokens budget).
+            longest = max(prompt_tokens(llm.get_tokenizer(), build_messages(k, traces[i], hughes_sys, vlaf_tmpl))
+                          for k in kinds for i in todo[k])
+            print(f"longest prompt {longest} tokens + max_tokens {args.max_tokens} = {longest + args.max_tokens} "
+                  f"<= max_model_len {args.max_model_len}?")
+            if longest + args.max_tokens > args.max_model_len:
+                print("ERROR: context too short for prompt + full answer budget; results would not be comparable")
+                return 2
 
         slowest, n_chunks = 0.0, 0
         for kind in kinds:

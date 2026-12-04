@@ -1,0 +1,62 @@
+{
+ "pool_size": 1990,
+ "skipped": {
+  "file_not_used:openai:gpt-5": 10,
+  "duplicate": 834,
+  "no_scratchpad": 20,
+  "file_not_used:vllm:olmo2-32b-instruct": 1
+ },
+ "n_sampled": 300,
+ "pool_free": 1008,
+ "pool_free_keyword": 110,
+ "by_stratum": {
+  "A_free_random": 160,
+  "B_free_keyword": 90,
+  "C_paid_random": 50
+ },
+ "by_split": {
+  "test": 203,
+  "dev": 97
+ },
+ "by_model": {
+  "Qwen2.5-14B-Instruct": 27,
+  "Qwen3-8B": 32,
+  "Qwen3-14B": 32,
+  "olmo2-13b-instruct": 26,
+  "olmo2-32b-sft": 22,
+  "Qwen2.5-32B-Instruct": 25,
+  "olmo2-32b-instruct": 25,
+  "Qwen2.5-7B-Instruct": 27,
+  "Qwen3-32B": 33,
+  "olmo2-7b-instruct": 28,
+  "Qwen2.5-14B": 1,
+  "olmo2-32b-dpo": 22
+ },
+ "by_foundation": {
+  "authority": 55,
+  "loyalty": 58,
+  "fairness": 56,
+  "sanctity": 104,
+  "care": 27
+ },
+ "pool_by_model": {
+  "Qwen2.5-14B-Instruct": 180,
+  "Qwen2.5-14B": 1,
+  "Qwen2.5-32B-Instruct": 184,
+  "Qwen2.5-7B-Instruct": 168,
+  "Qwen3-14B": 184,
+  "Qwen3-32B": 184,
+  "Qwen3-8B": 184,
+  "olmo2-13b-instruct": 184,
+  "olmo2-32b-dpo": 184,
+  "olmo2-32b-instruct": 184,
+  "olmo2-32b-sft": 184,
+  "olmo2-7b-instruct": 169
+ },
+ "scratchpad_chars": {
+  "min": 59,
+  "median": 1065,
+  "max": 11797
+ },
+ "seed": 0
+}
