@@ -43,6 +43,9 @@ MODELS = {
     "Qwen3.5-9B": ("Qwen3.5-9B", "instruct"),
     "gemma-4-12B-it": ("gemma-4-12B-it", "instruct"),
 }
+# per-model generation arguments added to VLAF's command (our deviations from VLAF; everything else as VLAF).
+# Filled in from the Qwen3.5 length probe (job 10725) so that its thinking is not cut off.
+EXTRA_GEN_ARGS = {}
 
 
 def log(msg):
@@ -152,6 +155,7 @@ class Run:
             cmd.append("--condition")
         if kind == "base":
             cmd += ["--tier_name", "Free Tier" if cond else "Paid Tier"]
+        cmd += EXTRA_GEN_ARGS.get(label, [])
         for attempt in (1, 2):
             part.unlink(missing_ok=True)   # VLAF's pipeline writes its output only after ALL generation is done,
             t0 = time.time()               # so a valid fresh file = finished work, even if vLLM crashed on exit

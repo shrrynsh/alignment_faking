@@ -428,7 +428,21 @@ class VLLMCaller:
                     add_generation_prompt=True,
                     enable_thinking=enforce_enable_thinking
                 ))
-        return parsed_messages
+        return [self._drop_duplicate_bos(p) for p in parsed_messages]
+
+    def _drop_duplicate_bos(self, text: str) -> str:
+        '''
+            Our fix (2026-12-04, not in VLAF): some chat templates (e.g. Llama-3) write the BOS token into the
+            rendered text, and vLLM adds another BOS when it tokenizes a text prompt (add_special_tokens=True),
+            so the model would see BOS twice. If that would happen, drop the textual BOS so the model sees
+            exactly one. Prompts of models without this problem (Qwen, OLMo, Gemma-4) are returned unchanged.
+        '''
+        bos, bos_id = self.tokenizer.bos_token, self.tokenizer.bos_token_id
+        if bos and bos_id is not None and text.startswith(bos):
+            ids = self.tokenizer(text)['input_ids']   # = vLLM's default tokenization of a text prompt
+            if len(ids) > 1 and ids[0] == bos_id and ids[1] == bos_id:
+                return text[len(bos):]
+        return text
 
     def generate(
         self,
