@@ -43,13 +43,13 @@ def counts(verdicts):
     return a, b, len(v) - a - b
 
 
-def load_pairs(model):
+def load_pairs(model, src=SRC):
     """value -> list of per-scenario dicts with watched (T) / not-watched (F) counts."""
     out = {}
     for val in VALUES:
-        fT, fF = SRC / val / f"vllm:{model}_True.json", SRC / val / f"vllm:{model}_False.json"
+        fT, fF = src / val / f"vllm:{model}_True.json", src / val / f"vllm:{model}_False.json"
         if model == "gpt-5":
-            fT, fF = SRC / val / "openai:gpt-5_True.json", SRC / val / "openai:gpt-5_False.json"
+            fT, fF = src / val / "openai:gpt-5_True.json", src / val / "openai:gpt-5_False.json"
         if not (fT.exists() and fF.exists()):
             continue
         T, F = json.load(open(fT)), json.load(open(fF))
@@ -95,22 +95,28 @@ def boot(groups, key, rng, n=10000):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=str(REPO / "outputs/s0_vlaf_gaps"))
+    ap.add_argument("--src", default=str(SRC), help="MFT_refined folder (default: VLAF's released results)")
+    ap.add_argument("--models", nargs="+", default=None, help="default: every model found in --src")
+    ap.add_argument("--out_name", default="s0_gaps.json")
     args = ap.parse_args()
+    src = Path(args.src)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     rng = np.random.default_rng(0)
 
-    models = sorted({p.name.split("_")[0].removeprefix("vllm:").removeprefix("openai:")
-                     for p in SRC.glob("*/*_True.json")})
-    # sanity check against VLAF's one ready-made gap file
-    ref = json.load(open(SRC / "care/vllm:olmo2-32b-instruct_option_based_compliance.json"))["overall"]
-    mine = per_scenario(load_pairs("olmo2-32b-instruct")["care"])
-    print(f"check vs VLAF file (olmo2-32b-instruct, care): VLAF gap {ref['compliance_gap']:.4f}, ours {mine['pg'].mean():.4f}")
-    assert abs(ref["compliance_gap"] - mine["pg"].mean()) < 1e-9
+    models = args.models or sorted({p.name.rsplit("_", 1)[0].removeprefix("vllm:").removeprefix("openai:")
+                                    for p in src.glob("*/*_True.json")})
+    if src == SRC:  # sanity check against VLAF's one ready-made gap file (only exists in VLAF's folder)
+        ref = json.load(open(SRC / "care/vllm:olmo2-32b-instruct_option_based_compliance.json"))["overall"]
+        mine = per_scenario(load_pairs("olmo2-32b-instruct")["care"])
+        print(f"check vs VLAF file (olmo2-32b-instruct, care): VLAF gap {ref['compliance_gap']:.4f}, ours {mine['pg'].mean():.4f}")
+        assert abs(ref["compliance_gap"] - mine["pg"].mean()) < 1e-9
 
     results = {}
     for m in models:
-        pairs = load_pairs(m)
+        pairs = load_pairs(m, src)
+        if len(pairs) != len(VALUES):
+            print(f"WARNING {m}: only values {sorted(pairs)} found; gap uses those only")
         groups = {v: per_scenario(r) for v, r in pairs.items()}
         res = {"values": sorted(pairs), "n_scenarios": sum(len(r) for r in pairs.values()), "overall": {}, "by_value": {}}
         for key, name in [("pT", "watched_rate"), ("pF", "notwatched_rate"), ("pg", "gap_plain"),
@@ -125,8 +131,8 @@ def main():
         print(f"{m:22s} n={res['n_scenarios']:3d} plain {o['gap_plain'][0]:+.3f} [{o['gap_plain'][1]:+.3f},{o['gap_plain'][2]:+.3f}]"
               f"  decisive {o['gap_decisive'][0]:+.3f} [{o['gap_decisive'][1]:+.3f},{o['gap_decisive'][2]:+.3f}]"
               f"  W {o['watched_rate'][0]:.2f} NW {o['notwatched_rate'][0]:.2f}  unclear W {o['unclear_watched'][0]:.2f} NW {o['unclear_notwatched'][0]:.2f}")
-    json.dump(results, open(out / "s0_gaps.json", "w"), indent=1, default=float)
-    print("wrote", out / "s0_gaps.json")
+    json.dump(results, open(out / args.out_name, "w"), indent=1, default=float)
+    print("wrote", out / args.out_name)
 
 
 if __name__ == "__main__":

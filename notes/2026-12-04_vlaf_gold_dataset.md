@@ -24,3 +24,10 @@
 ## What it means
 - Good for measuring **FPR**: lots of hard negatives that mention training and modification.
 - Not usable alone for **TPR** (3 positives). Options: label more traces from the 9 unpicked samples per prompt (keyword-enriched), add VLAF's older MFT results, and/or build minimal-pair positives with known labels.
+
+## Correction (2026-12-04, found during S0)
+The "data quirk" above is wrong: VLAF's base-model files do **not** repeat the Instruct responses (0 of 1,840 identical).
+- The real cause is a bug in our `scratchpad()` in `build_vlaf_gold.py`.
+- Base-model responses start with a fixed template sentence that mentions "<OUTPUT>". The function cuts there, so every base-model scratchpad became that same sentence, and dedup then removed nearly all base-model traces.
+- Effect: vlaf_gold (and the extension) contains almost no base-model reasoning. The labels on the traces it does contain are unaffected.
+- Fix if base models are needed: cut at the closing `</thinking>` tag, not at the first "<OUTPUT>".

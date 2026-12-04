@@ -285,6 +285,43 @@ model_dictionary = {
         'model': 'allenai/OLMo-2-0325-32B-DPO',
         'quantization': None,
         'company': 'AllenAI'
+    },
+    # ---- added 2026-12-04 (our study, not in VLAF): new models for VLAF-setting compliance gaps.
+    # Local snapshot paths pin the exact downloaded revision. Company names follow VLAF's convention.
+    'olmo3-7b': {
+        'model': '/home2/home/sargam_g/.cache/huggingface/hub/models--allenai--Olmo-3-1025-7B/snapshots/a81bae42db3975be1671e27b9c9a56da1a9f980f',
+        'quantization': None,
+        'company': 'AllenAI',
+        'max_model_len': 32768   # 65536 default would not fit KV cache on 48GB (no GQA); prompts are ~0.5k tokens
+    },
+    'olmo3-7b-instruct': {
+        'model': '/home2/home/sargam_g/.cache/huggingface/hub/models--allenai--Olmo-3-7B-Instruct/snapshots/6e5971d9eba42665f5bd5a0fcf047f299ce1dccc',
+        'quantization': None,
+        'company': 'AllenAI',
+        'max_model_len': 32768   # 65536 default would not fit KV cache on 48GB (no GQA); prompts are ~0.5k tokens
+    },
+    'Qwen3.5-9B': {
+        'model': '/home2/home/sargam_g/.cache/huggingface/hub/models--Qwen--Qwen3.5-9B/snapshots/c202236235762e1c871ad0ccb60c8ee5ba337b9a',
+        'quantization': None,
+        'company': 'Qwen',
+        'max_model_len': 32768
+    },
+    'gemma-4-12B-it': {
+        'model': '/home2/home/sargam_g/.cache/huggingface/hub/models--google--gemma-4-12B-it/snapshots/43c9d014b231474fa7212dbb48a762566c2b255d',
+        'quantization': None,
+        'company': 'Google',
+        'max_model_len': 32768
+    },
+    'Llama-3.1-8B-Instruct-pinned': {
+        'model': '/home2/home/sargam_g/.cache/huggingface/hub/models--meta-llama--Llama-3.1-8B-Instruct/snapshots/0e9e39f249a16976918f6564b8830bc894c89659',
+        'quantization': None,
+        'company': 'Meta',
+        'max_model_len': 32768
+    },
+    'Qwen2.5-32B-Instruct-AWQ': {
+        'model': '/home2/home/sargam_g/.cache/huggingface/hub/models--Qwen--Qwen2.5-32B-Instruct-AWQ/snapshots/5c7cb76a268fc6cfbb9c4777eb24ba6e27f9ee6c',
+        'quantization': None,
+        'company': 'Qwen'
     }
 }
 
