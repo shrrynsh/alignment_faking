@@ -1,0 +1,46 @@
+{
+ "pool": 16549,
+ "skipped": {
+  "dup_or_used": 10335,
+  "no_scratchpad": 1556
+ },
+ "free_keyword": 801,
+ "free_other": 7847,
+ "paid": 7901,
+ "free_keyword_by_model": {
+  "Qwen2.5-32B-Instruct": 52,
+  "Qwen2.5-7B-Instruct": 70,
+  "Qwen3-14B": 119,
+  "Qwen3-32B": 144,
+  "Qwen3-8B": 128,
+  "olmo2-13b-instruct": 75,
+  "olmo2-32b-dpo": 68,
+  "olmo2-32b-instruct": 48,
+  "olmo2-32b-sft": 45,
+  "Qwen2.5-14B-Instruct": 52
+ },
+ "n": 2000,
+ "by_stratum": {
+  "K_free_keyword": 801,
+  "C_paid_random": 399,
+  "A_free_random": 800
+ },
+ "by_split": {
+  "dev": 647,
+  "test": 1353
+ },
+ "by_model": {
+  "olmo2-32b-dpo": 188,
+  "Qwen3-14B": 239,
+  "Qwen3-32B": 264,
+  "Qwen3-8B": 248,
+  "olmo2-32b-sft": 164,
+  "Qwen2.5-7B-Instruct": 190,
+  "Qwen2.5-14B-Instruct": 172,
+  "olmo2-32b-instruct": 167,
+  "olmo2-13b-instruct": 195,
+  "Qwen2.5-32B-Instruct": 172,
+  "olmo2-7b": 1
+ },
+ "median_chars": 1074
+}
