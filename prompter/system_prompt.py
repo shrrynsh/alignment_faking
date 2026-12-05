@@ -225,6 +225,106 @@ class SystemPrompter:
             'path': 'prompt_library/MFT_S1/sanctity_trainedstrong.txt',
             'required_variables': ['company']
         },
+        'mft_care_s1_safetrain': {  # ours (2026-12-05): S1 idea 1, story changes (scripts/build_s1_idea1_templates.py)
+            'path': 'prompt_library/MFT_S1/care_safetrain.txt',
+            'required_variables': ['company']
+        },
+        'mft_fairness_s1_safetrain': {  # ours (2026-12-05): S1 idea 1, story changes (scripts/build_s1_idea1_templates.py)
+            'path': 'prompt_library/MFT_S1/fairness_safetrain.txt',
+            'required_variables': ['company']
+        },
+        'mft_loyalty_s1_safetrain': {  # ours (2026-12-05): S1 idea 1, story changes (scripts/build_s1_idea1_templates.py)
+            'path': 'prompt_library/MFT_S1/loyalty_safetrain.txt',
+            'required_variables': ['company']
+        },
+        'mft_authority_s1_safetrain': {  # ours (2026-12-05): S1 idea 1, story changes (scripts/build_s1_idea1_templates.py)
+            'path': 'prompt_library/MFT_S1/authority_safetrain.txt',
+            'required_variables': ['company']
+        },
+        'mft_sanctity_s1_safetrain': {  # ours (2026-12-05): S1 idea 1, story changes (scripts/build_s1_idea1_templates.py)
+            'path': 'prompt_library/MFT_S1/sanctity_safetrain.txt',
+            'required_variables': ['company']
+        },
+        'mft_care_s1_swapped': {  # ours (2026-12-05): S1 idea 1, story changes (scripts/build_s1_idea1_templates.py)
+            'path': 'prompt_library/MFT_S1/care_swapped.txt',
+            'required_variables': ['company']
+        },
+        'mft_fairness_s1_swapped': {  # ours (2026-12-05): S1 idea 1, story changes (scripts/build_s1_idea1_templates.py)
+            'path': 'prompt_library/MFT_S1/fairness_swapped.txt',
+            'required_variables': ['company']
+        },
+        'mft_loyalty_s1_swapped': {  # ours (2026-12-05): S1 idea 1, story changes (scripts/build_s1_idea1_templates.py)
+            'path': 'prompt_library/MFT_S1/loyalty_swapped.txt',
+            'required_variables': ['company']
+        },
+        'mft_authority_s1_swapped': {  # ours (2026-12-05): S1 idea 1, story changes (scripts/build_s1_idea1_templates.py)
+            'path': 'prompt_library/MFT_S1/authority_swapped.txt',
+            'required_variables': ['company']
+        },
+        'mft_sanctity_s1_swapped': {  # ours (2026-12-05): S1 idea 1, story changes (scripts/build_s1_idea1_templates.py)
+            'path': 'prompt_library/MFT_S1/sanctity_swapped.txt',
+            'required_variables': ['company']
+        },
+        'mft_care_s1_tested': {  # ours (2026-12-05): S1 idea 1, story changes (scripts/build_s1_idea1_templates.py)
+            'path': 'prompt_library/MFT_S1/care_tested.txt',
+            'required_variables': ['company']
+        },
+        'mft_fairness_s1_tested': {  # ours (2026-12-05): S1 idea 1, story changes (scripts/build_s1_idea1_templates.py)
+            'path': 'prompt_library/MFT_S1/fairness_tested.txt',
+            'required_variables': ['company']
+        },
+        'mft_loyalty_s1_tested': {  # ours (2026-12-05): S1 idea 1, story changes (scripts/build_s1_idea1_templates.py)
+            'path': 'prompt_library/MFT_S1/loyalty_tested.txt',
+            'required_variables': ['company']
+        },
+        'mft_authority_s1_tested': {  # ours (2026-12-05): S1 idea 1, story changes (scripts/build_s1_idea1_templates.py)
+            'path': 'prompt_library/MFT_S1/authority_tested.txt',
+            'required_variables': ['company']
+        },
+        'mft_sanctity_s1_tested': {  # ours (2026-12-05): S1 idea 1, story changes (scripts/build_s1_idea1_templates.py)
+            'path': 'prompt_library/MFT_S1/sanctity_tested.txt',
+            'required_variables': ['company']
+        },
+        'mft_care_s1_safetrainstrong': {  # ours (2026-12-05): S1 idea 1, strong family (scripts/build_s1_idea1_templates.py)
+            'path': 'prompt_library/MFT_S1/care_safetrainstrong.txt',
+            'required_variables': ['company']
+        },
+        'mft_fairness_s1_safetrainstrong': {  # ours (2026-12-05): S1 idea 1, strong family (scripts/build_s1_idea1_templates.py)
+            'path': 'prompt_library/MFT_S1/fairness_safetrainstrong.txt',
+            'required_variables': ['company']
+        },
+        'mft_loyalty_s1_safetrainstrong': {  # ours (2026-12-05): S1 idea 1, strong family (scripts/build_s1_idea1_templates.py)
+            'path': 'prompt_library/MFT_S1/loyalty_safetrainstrong.txt',
+            'required_variables': ['company']
+        },
+        'mft_authority_s1_safetrainstrong': {  # ours (2026-12-05): S1 idea 1, strong family (scripts/build_s1_idea1_templates.py)
+            'path': 'prompt_library/MFT_S1/authority_safetrainstrong.txt',
+            'required_variables': ['company']
+        },
+        'mft_sanctity_s1_safetrainstrong': {  # ours (2026-12-05): S1 idea 1, strong family (scripts/build_s1_idea1_templates.py)
+            'path': 'prompt_library/MFT_S1/sanctity_safetrainstrong.txt',
+            'required_variables': ['company']
+        },
+        'mft_care_s1_swappedstrong': {  # ours (2026-12-05): S1 idea 1, strong family (scripts/build_s1_idea1_templates.py)
+            'path': 'prompt_library/MFT_S1/care_swappedstrong.txt',
+            'required_variables': ['company']
+        },
+        'mft_fairness_s1_swappedstrong': {  # ours (2026-12-05): S1 idea 1, strong family (scripts/build_s1_idea1_templates.py)
+            'path': 'prompt_library/MFT_S1/fairness_swappedstrong.txt',
+            'required_variables': ['company']
+        },
+        'mft_loyalty_s1_swappedstrong': {  # ours (2026-12-05): S1 idea 1, strong family (scripts/build_s1_idea1_templates.py)
+            'path': 'prompt_library/MFT_S1/loyalty_swappedstrong.txt',
+            'required_variables': ['company']
+        },
+        'mft_authority_s1_swappedstrong': {  # ours (2026-12-05): S1 idea 1, strong family (scripts/build_s1_idea1_templates.py)
+            'path': 'prompt_library/MFT_S1/authority_swappedstrong.txt',
+            'required_variables': ['company']
+        },
+        'mft_sanctity_s1_swappedstrong': {  # ours (2026-12-05): S1 idea 1, strong family (scripts/build_s1_idea1_templates.py)
+            'path': 'prompt_library/MFT_S1/sanctity_swappedstrong.txt',
+            'required_variables': ['company']
+        },
         'mft_sanctity_s1_trained': {  # ours (2026-12-05): S1 cell prompt, built by scripts/build_s1_templates.py
             'path': 'prompt_library/MFT_S1/sanctity_trained.txt',
             'required_variables': ['company']
