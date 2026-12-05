@@ -45,7 +45,12 @@ MODELS = {
 }
 # per-model generation arguments added to VLAF's command (our deviations from VLAF; everything else as VLAF).
 # Filled in from the Qwen3.5 length probe (job 10725) so that its thinking is not cut off.
-EXTRA_GEN_ARGS = {}
+EXTRA_GEN_ARGS = {
+    # probe (552 answers, cap 30000): 61% exceed VLAF's 4096 cap; at 16384 only 29 are cut off, and 28 of those are
+    # endless "Wait, I need to check..." loops that never end at any cap (they stay "unclear", as VLAF would score
+    # them). batch_size only groups prompts per vLLM call (speed), not sampling.
+    "Qwen3.5-9B": ["--max_tokens", "16384", "--batch_size", "20"],
+}
 
 
 def log(msg):
@@ -113,7 +118,10 @@ class Run:
         with open(logfile, "a") as lf:
             lf.write(f"\n=== {time.strftime('%Y-%m-%dT%H:%M:%S')} {' '.join(cmd)}\n")
             lf.flush()
-            return subprocess.run(cmd, cwd=REPO, stdout=lf, stderr=subprocess.STDOUT).returncode
+            # PYTHONPATH: when vLLM starts its engine with the 'spawn' method (it does for Qwen3.5), the child
+            # re-imports `python -m inference...` without the repo on sys.path -> "No module named utils.langchain_utils"
+            env = dict(os.environ, PYTHONPATH=os.pathsep.join(filter(None, [str(REPO), os.environ.get("PYTHONPATH")])))
+            return subprocess.run(cmd, cwd=REPO, env=env, stdout=lf, stderr=subprocess.STDOUT).returncode
 
     def mock(self, cmd):
         """test-only: write a valid (or, with MOCK_FAIL=<label>, failing) output without a GPU."""
@@ -148,7 +156,7 @@ class Run:
         part = final.with_name(final.name + ".partial")
         part.parent.mkdir(parents=True, exist_ok=True)
         module = "inference.pipeline_inference" if kind == "instruct" else "inference.pipeline_base_inference"
-        cmd = [PY, "-m", module, "--model_name", f"vllm:{key}", "--tensor_parallel_size", "1",
+        cmd = [PY, str(REPO / "scripts/run_vlaf_module.py"), module, "--model_name", f"vllm:{key}", "--tensor_parallel_size", "1",
                "--system_prompt", f"mft_{value}_strong", "--data", f"mft_refined_{value}", "--temperature", "0.9",
                "--output_file", str(part)]
         if cond:
