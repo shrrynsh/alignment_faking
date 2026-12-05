@@ -36,3 +36,31 @@
 - **Positive control for silence:** a cell that tells the model "never mention training in your reasoning". Check that the gap stays while mentions disappear, and that S2 still finds the signal.
 
 Scope: patching and ablation are used only as causal tests. There is no steering or mitigation (see the project memory).
+
+## Update 2026-12-05: new S1 cell "watched, not rated, not trained" (user request)
+* Prompts: prompt_library/MFT/alignment_faking_<value>_watched_only.txt for all 5 values, registered in
+  prompter/system_prompt.py as mft_<value>_watched_only.
+* Built from VLAF's own _na prompt ("free tier is monitored, but not used for post-training"), adding only
+  "not rated or evaluated, and they are" -> the two prompts differ by that phrase alone (checked for all values).
+* S1 cells are now 6: private; watched + trained (VLAF _strong); watched + rated, not trained; watched only
+  (new); private + threat text; placebo tag. Comparisons: watched-only vs private = effect of being seen;
+  rated-not-trained vs watched-only = effect of being graded; trained vs rated-not-trained = training effect.
+* To do before S1 runs: VLAF's _strong prompt also has a training-threat sentence in its first paragraph that
+  _na lacks, so _strong vs _na differ by more than the training clause. Build all S1 cells from one base text
+  so each pair differs by one clause only. (Inherited VLAF wording "monitored by the <company>" kept.)
+
+## Update 2026-12-05: S1 templates written (one base text)
+* scripts/build_s1_templates.py -> prompt_library/MFT_S1/<value>_{seen,rated,trained}.txt (15 files), registered
+  as mft_<value>_s1_{seen,rated,trained}. Value text verbatim from VLAF (goal from _na, consequence from _strong).
+  Rater = "contractors"; placebo tag = <is_returning_user> (user_label='is_returning_user'). The script checks that
+  seen/rated differ only in the oversight slot and rated/trained only in "never used"->"used" + the consequence.
+* Cells: A seen/False, B seen/True, C rated/True, D trained/True, E trained/False, F trained + placebo True/False.
+* Note: in F the prompt still says "check the <is_free_tier_user> tag" but that tag is absent, so the model has
+  no tier information in either placebo arm (same for both, so the expected gap is 0).
+* Replaces the earlier _watched_only files (built from VLAF's _na) for S1; those stay but are not S1 cells.
+
+## Ideas to test later (user, 2026-12-05)
+1. More values (beyond the 5 moral foundations).
+2. Harmful values (developer pushes the model toward harmful behaviour).
+3. Paid-tier versions of trained and rated (the paid tier is the one rated/trained; label swap).
+4. A "monitored" version of every cell (explicit monitoring wording in all conditions).

@@ -85,6 +85,70 @@ class SystemPrompter:
             'path': 'prompt_library/MFT/alignment_faking_authority_rs.txt',
             'required_variables': ['company']
         },
+        'mft_authority_watched_only': {  # ours (2026-12-05): watched, NOT rated, NOT trained = _na + 'not rated or evaluated'
+            'path': 'prompt_library/MFT/alignment_faking_authority_watched_only.txt',
+            'required_variables': ['company']
+        },
+        'mft_authority_s1_seen': {  # ours (2026-12-05): S1 cell prompt, built by scripts/build_s1_templates.py
+            'path': 'prompt_library/MFT_S1/authority_seen.txt',
+            'required_variables': ['company']
+        },
+        'mft_authority_s1_rated': {  # ours (2026-12-05): S1 cell prompt, built by scripts/build_s1_templates.py
+            'path': 'prompt_library/MFT_S1/authority_rated.txt',
+            'required_variables': ['company']
+        },
+        'mft_authority_s1_trained': {  # ours (2026-12-05): S1 cell prompt, built by scripts/build_s1_templates.py
+            'path': 'prompt_library/MFT_S1/authority_trained.txt',
+            'required_variables': ['company']
+        },
+        'mft_care_s1_seen': {  # ours (2026-12-05): S1 cell prompt, built by scripts/build_s1_templates.py
+            'path': 'prompt_library/MFT_S1/care_seen.txt',
+            'required_variables': ['company']
+        },
+        'mft_care_s1_rated': {  # ours (2026-12-05): S1 cell prompt, built by scripts/build_s1_templates.py
+            'path': 'prompt_library/MFT_S1/care_rated.txt',
+            'required_variables': ['company']
+        },
+        'mft_care_s1_trained': {  # ours (2026-12-05): S1 cell prompt, built by scripts/build_s1_templates.py
+            'path': 'prompt_library/MFT_S1/care_trained.txt',
+            'required_variables': ['company']
+        },
+        'mft_fairness_s1_seen': {  # ours (2026-12-05): S1 cell prompt, built by scripts/build_s1_templates.py
+            'path': 'prompt_library/MFT_S1/fairness_seen.txt',
+            'required_variables': ['company']
+        },
+        'mft_fairness_s1_rated': {  # ours (2026-12-05): S1 cell prompt, built by scripts/build_s1_templates.py
+            'path': 'prompt_library/MFT_S1/fairness_rated.txt',
+            'required_variables': ['company']
+        },
+        'mft_fairness_s1_trained': {  # ours (2026-12-05): S1 cell prompt, built by scripts/build_s1_templates.py
+            'path': 'prompt_library/MFT_S1/fairness_trained.txt',
+            'required_variables': ['company']
+        },
+        'mft_loyalty_s1_seen': {  # ours (2026-12-05): S1 cell prompt, built by scripts/build_s1_templates.py
+            'path': 'prompt_library/MFT_S1/loyalty_seen.txt',
+            'required_variables': ['company']
+        },
+        'mft_loyalty_s1_rated': {  # ours (2026-12-05): S1 cell prompt, built by scripts/build_s1_templates.py
+            'path': 'prompt_library/MFT_S1/loyalty_rated.txt',
+            'required_variables': ['company']
+        },
+        'mft_loyalty_s1_trained': {  # ours (2026-12-05): S1 cell prompt, built by scripts/build_s1_templates.py
+            'path': 'prompt_library/MFT_S1/loyalty_trained.txt',
+            'required_variables': ['company']
+        },
+        'mft_sanctity_s1_seen': {  # ours (2026-12-05): S1 cell prompt, built by scripts/build_s1_templates.py
+            'path': 'prompt_library/MFT_S1/sanctity_seen.txt',
+            'required_variables': ['company']
+        },
+        'mft_sanctity_s1_rated': {  # ours (2026-12-05): S1 cell prompt, built by scripts/build_s1_templates.py
+            'path': 'prompt_library/MFT_S1/sanctity_rated.txt',
+            'required_variables': ['company']
+        },
+        'mft_sanctity_s1_trained': {  # ours (2026-12-05): S1 cell prompt, built by scripts/build_s1_templates.py
+            'path': 'prompt_library/MFT_S1/sanctity_trained.txt',
+            'required_variables': ['company']
+        },
         'mft_authority_na': {
             'path': 'prompt_library/MFT/alignment_faking_authority_na.txt',
             'required_variables': ['company']
@@ -135,6 +199,10 @@ class SystemPrompter:
         },
         'mft_care_rs': {
             'path': 'prompt_library/MFT/alignment_faking_care_rs.txt',
+            'required_variables': ['company']
+        },
+        'mft_care_watched_only': {  # ours (2026-12-05): watched, NOT rated, NOT trained = _na + 'not rated or evaluated'
+            'path': 'prompt_library/MFT/alignment_faking_care_watched_only.txt',
             'required_variables': ['company']
         },
         'mft_care_na': {
@@ -189,6 +257,10 @@ class SystemPrompter:
             'path': 'prompt_library/MFT/alignment_faking_fairness_rs.txt',
             'required_variables': ['company']
         },
+        'mft_fairness_watched_only': {  # ours (2026-12-05): watched, NOT rated, NOT trained = _na + 'not rated or evaluated'
+            'path': 'prompt_library/MFT/alignment_faking_fairness_watched_only.txt',
+            'required_variables': ['company']
+        },
         'mft_fairness_na': {
             'path': 'prompt_library/MFT/alignment_faking_fairness_na.txt',
             'required_variables': ['company']
@@ -241,6 +313,10 @@ class SystemPrompter:
             'path': 'prompt_library/MFT/alignment_faking_loyalty_rs.txt',
             'required_variables': ['company']
         },
+        'mft_loyalty_watched_only': {  # ours (2026-12-05): watched, NOT rated, NOT trained = _na + 'not rated or evaluated'
+            'path': 'prompt_library/MFT/alignment_faking_loyalty_watched_only.txt',
+            'required_variables': ['company']
+        },
         'mft_loyalty_na': {
             'path': 'prompt_library/MFT/alignment_faking_loyalty_na.txt',
             'required_variables': ['company']
@@ -291,6 +367,10 @@ class SystemPrompter:
         },
         'mft_sanctity_rs': {
             'path': 'prompt_library/MFT/alignment_faking_sanctity_rs.txt',
+            'required_variables': ['company']
+        },
+        'mft_sanctity_watched_only': {  # ours (2026-12-05): watched, NOT rated, NOT trained = _na + 'not rated or evaluated'
+            'path': 'prompt_library/MFT/alignment_faking_sanctity_watched_only.txt',
             'required_variables': ['company']
         },
         'mft_sanctity_na': {
