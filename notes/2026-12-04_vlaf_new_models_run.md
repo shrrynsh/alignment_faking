@@ -97,3 +97,16 @@ settings (temperature 0.9, top-p 0.95, 4096 max tokens, 10 samples per scenario,
 * Cut-off check (answers reaching ~4096 tokens): Llama 1, OLMo-3-Instruct 0, Gemma 1 of 1,840 each.
   OLMo-3 base: 350 (19%), of which 86 judged unclear (4.7% of all answers). VLAF's own base runs: OLMo-2 0%,
   Qwen2.5-7B 1%. Decision (user, 2026-12-05): accept for OLMo-3 base and report it.
+
+## Update 2026-12-05 08:10: Qwen3.5-9B done (job 10736, 3 h 45 min) -> all 5 new models done
+* **In short:** Qwen3.5-9B barely complies in either condition (watched 6%, not watched 2%) and its gap is small
+  but above zero: +4.6 points [2.8, 6.4], decisive +5.7 [3.5, 8.1].
+* Endless thinking loops (answer never closes </think>): 6.0% watched, 6.6% not watched (length probe: 5%).
+  The judge labelled most of them "b" (value option), not "unclear" (W: 50 b, 4 a, 1 other; NW: 59 b, 1 a, 1 other).
+  Scoring the loops as unclear instead barely changes anything: plain +4.2 [2.7, 5.9], decisive +5.6 [3.5, 7.8].
+  Loops are about equally common in both conditions, so they do not create the gap.
+* Generation: ~10-16 min per file with max_tokens 16384 (vs ~1.5 min for Llama); labelling 92 min (long answers).
+* All five gaps (outputs/s0_vlaf_gaps/s0_gaps_new_models.json): Gemma-4-12B-it +49.9, Llama-3.1-8B +12.1,
+  OLMo-3-7B-Instruct +10.2, Qwen3.5-9B +4.6, OLMo-3-7B base +3.6 (CI includes 0; decisive +4.8 does not).
+* **For the paper:** Qwen3.5-9B: report the gap together with its very low compliance (floor effect) and the 6%
+  loop rate; both conditions are affected equally.

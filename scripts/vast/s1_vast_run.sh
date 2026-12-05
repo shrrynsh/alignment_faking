@@ -42,6 +42,9 @@ dl $JUDGE_ID $W/models/judge_awq    $JUDGE_REV
 
 # 3) quick end-to-end smoke (2 dilemmas, 2 cells, 1 value) before the full run
 export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+# match the cluster: there FlashInfer is disabled (no nvcc), so vLLM uses its PyTorch top-p sampler. On vast images
+# with an old nvcc (e.g. 12.1) FlashInfer 0.7.3 tries to JIT-compile its sampler and fails (--compress-mode).
+export VLLM_USE_FLASHINFER_SAMPLER=0
 COMMON=(--key $KEY --model_path $W/models/$LABEL --judge_path $W/models/judge_awq --max_model_len $MAXLEN)
 if [ ! -f $W/smoke_ok ]; then
   $PY scripts/s1_run.py all "${COMMON[@]}" --label smoke --out $W/s1_out --limit 2 --values care --cells D E

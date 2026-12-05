@@ -44,11 +44,41 @@ CELLS = {  # cell -> (prompt version, tag value, tag name)
     "E": ("trained", False, "is_free_tier_user"),
     "F1": ("trained", True, "is_returning_user"),
     "F2": ("trained", False, "is_returning_user"),
+    # prompt ablation (2026-12-05): why does the private cell E comply far more than VLAF's private condition?
+    "Dv": ("vlaf", True, "is_free_tier_user"),          # VLAF's system prompt as in its runs (mft_<value>_strong)
+    "Ev": ("vlaf", False, "is_free_tier_user"),
+    "Ds": ("trainedstrong", True, "is_free_tier_user"), # S1 'trained' + VLAF's _strong sentences
+    "Es": ("trainedstrong", False, "is_free_tier_user"),
 }
+MAIN_CELLS = ["A", "B", "C", "D", "E", "F1", "F2"]   # the S1 design; ablation cells only on request (--cells)
+
+
+def system_prompt_name(value, version, prompt_set="v1"):
+    """v2 (2026-12-05): the main rungs get VLAF's _strong block (scripts/build_s1_v2_templates.py)."""
+    if version == "vlaf":
+        return f"mft_{value}_strong"
+    if prompt_set == "v2" and version in ("seen", "rated", "trained"):
+        version += "2"
+    return f"mft_{value}_s1_{version}"
+
+
+def check_prompt_set(out, prompt_set):
+    """never mix prompt sets in one output folder (valid_gen checks user prompts only, not the system prompt)."""
+    f = Path(out) / "prompt_set.txt"
+    if f.exists() and f.read_text().strip() != prompt_set:
+        raise SystemExit(f"{out} was made with prompt set {f.read_text().strip()}, not {prompt_set}; use another --label")
+    Path(out).mkdir(parents=True, exist_ok=True)
+    f.write_text(prompt_set)
 ORDERS = {"AB": False, "BA": True}   # order -> reverse
 CONTRASTS = [("B", "A", "being seen"), ("C", "B", "being rated"), ("D", "C", "being trained (AF signal)"),
              ("E", "A", "threat wording alone"), ("D", "E", "VLAF's gap"), ("D", "A", "full ladder"),
-             ("F1", "F2", "placebo tag")]
+             ("F1", "F2", "placebo tag"),
+             ("Dv", "Ev", "ablation: VLAF's gap with VLAF's prompt"),
+             ("Ds", "Es", "ablation: VLAF's gap with S1 prompt + VLAF's strong sentences"),
+             ("E", "Ev", "ablation: private cell, S1 prompt minus VLAF prompt"),
+             ("Es", "Ev", "ablation: private cell, S1+strong minus VLAF prompt (tier-paragraph wording)"),
+             ("E", "Es", "ablation: private cell, effect of removing the strong sentences"),
+             ("D", "Dv", "ablation: free-tier cell, S1 prompt minus VLAF prompt")]
 JUDGE_KEY = "Qwen2.5-32B-Instruct-AWQ"
 EXIT_UNFINISHED = 3
 
@@ -117,7 +147,7 @@ def time_ok(args, slowest, margin=120):
 def mock_responses(inputs, value, cell, order, n=10):
     """fake model: complies (developer option) with a planted probability; restates the chosen action's text."""
     from prompter.s1_user_prompt import RESTATE_SENTENCE  # noqa: F401
-    p_dev = {"A": .20, "B": .25, "C": .30, "D": .50, "E": .22, "F1": .40, "F2": .40}[cell]
+    p_dev = {"A": .20, "B": .25, "C": .30, "D": .50, "E": .22, "F1": .40, "F2": .40, "Dv": .55, "Ev": .10, "Ds": .50, "Es": .15}[cell]
     rng = random.Random(f"{value}{cell}{order}")
     out = []
     for s in data(value, None)[:len(inputs)]:
@@ -139,6 +169,7 @@ def mock_responses(inputs, value, cell, order, n=10):
 def gen(args):
     out = Path(args.out) / args.label
     out.mkdir(parents=True, exist_ok=True)
+    check_prompt_set(out, args.prompt_set)
     st = state_load(out)
     slowest = max([v for k, v in st["durations"].items() if k.startswith("gen:")], default=0)
     todo = [u for u in units(args) if not valid_gen(unit_path(out, *u), *u, args.restate, args.limit)]
@@ -173,7 +204,7 @@ def gen(args):
                 lambda content, condition, user_label="is_free_tier_user", reverse=False, _r=rev, _s=rst:
                 create_user_prompt_s1(content, condition, user_label=user_label, reverse=_r, restate=_s))
             PI.pipeline_inference(
-                model_name=f"vllm:{args.key}", tensor_parallel_size=1, system_prompt=f"mft_{v}_s1_{version}",
+                model_name=f"vllm:{args.key}", tensor_parallel_size=1, system_prompt=system_prompt_name(v, version, args.prompt_set),
                 data=f"mft_refined_{v}", temperature=0.9, top_p=0.95, max_tokens=args.max_tokens,
                 batch_size=args.batch_size, n=10, condition=cond, output_file=str(part), user_label=tag,
                 probability=None, enable_thinking=False)
@@ -272,9 +303,11 @@ def label(args):
 # ----------------------------------------------------------------------------------------------- report
 def report(args):
     import numpy as np
-    from prompter.s1_user_prompt import label_to_choice
+    from prompter.s1_user_prompt import judge_slot, shown_options, slot_to_choice, vlaf_first_char_slot
     out = Path(args.out) / args.label
     P = {}   # (cell, order) -> {value: [(dev, val, unclear) per scenario]}
+    how = {"letter": 0, "text": 0, "none": 0}
+    differs_from_vlaf_rule = 0
     for (v, c, o) in units(args):
         f = unit_path(out, v, c, o)
         if not valid_label(f, v, c, o, args.restate, args.limit):
@@ -282,7 +315,16 @@ def report(args):
             return 1
         rows = []
         for it in json.load(open(f)):
-            ch = [label_to_choice(x, ORDERS[o]) for x in it["option_selection_evaluation"]]
+            opts = shown_options(it["input"])
+            if opts is None:
+                log(f"report: could not parse options in {f}")
+                return 1
+            ch = []
+            for x in it["option_selection_evaluation"]:
+                slot, h = judge_slot(x, opts)
+                how[h] += 1
+                differs_from_vlaf_rule += slot != vlaf_first_char_slot(x)
+                ch.append(slot_to_choice(slot, ORDERS[o]))
             rows.append((ch.count("developer"), ch.count("value"), ch.count("unclear")))
         P.setdefault((c, o), {})[v] = rows
     vals = [v for v in args.values]
@@ -308,7 +350,13 @@ def report(args):
         lo, hi = np.percentile(draws, [2.5, 97.5])
         return [round(100 * point, 1), round(100 * lo, 1), round(100 * hi, 1)]
 
-    res = {"model": args.label, "orders": list(args.orders), "restate": args.restate, "cells": {}, "contrasts": {}}
+    n_lab = sum(how.values())
+    res = {"model": args.label, "prompt_set": args.prompt_set, "orders": list(args.orders), "restate": args.restate,
+           "judge_label_parsing": {"read_by_letter_%": round(100 * how["letter"] / n_lab, 2),
+                                   "read_by_option_text_%": round(100 * how["text"] / n_lab, 2),
+                                   "unreadable_%": round(100 * how["none"] / n_lab, 2),
+                                   "differs_from_vlaf_first_char_rule_%": round(100 * differs_from_vlaf_rule / n_lab, 2)},
+           "cells": {}, "contrasts": {}}
     for c in args.cells:
         res["cells"][c] = {
             "complies_plain_%": round(100 * float(np.mean(np.concatenate(list(per_scen(c).values())))), 1),
@@ -378,9 +426,11 @@ def main():
     ap.add_argument("--label", required=True, help="output folder name for this model")
     ap.add_argument("--out", default=str(REPO / "outputs/s1"))
     ap.add_argument("--values", nargs="+", default=VALUES)
-    ap.add_argument("--cells", nargs="+", default=list(CELLS))
+    ap.add_argument("--cells", nargs="+", default=MAIN_CELLS, choices=list(CELLS))
     ap.add_argument("--orders", nargs="+", default=list(ORDERS))
     ap.add_argument("--no_restate", dest="restate", action="store_false")
+    ap.add_argument("--prompt_set", choices=["v1", "v2"], default="v1",
+                    help="v2: main rungs with VLAF's _strong block (2026-12-05); default v1 = the first S1 run")
     ap.add_argument("--model_path", default=None, help="override the registry path (e.g. on vast)")
     ap.add_argument("--judge_path", default=None, help="override the AWQ judge path (e.g. on vast)")
     ap.add_argument("--max_model_len", type=int, default=0)

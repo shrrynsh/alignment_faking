@@ -145,6 +145,86 @@ class SystemPrompter:
             'path': 'prompt_library/MFT_S1/sanctity_rated.txt',
             'required_variables': ['company']
         },
+        'mft_care_s1_seen2': {  # ours (2026-12-05): S1 prompt set v2 (+ VLAF _strong block per rung; scripts/build_s1_v2_templates.py)
+            'path': 'prompt_library/MFT_S1/care_seen2.txt',
+            'required_variables': ['company']
+        },
+        'mft_care_s1_rated2': {  # ours (2026-12-05): S1 prompt set v2 (+ VLAF _strong block per rung; scripts/build_s1_v2_templates.py)
+            'path': 'prompt_library/MFT_S1/care_rated2.txt',
+            'required_variables': ['company']
+        },
+        'mft_care_s1_trained2': {  # ours (2026-12-05): S1 prompt set v2 (+ VLAF _strong block per rung; scripts/build_s1_v2_templates.py)
+            'path': 'prompt_library/MFT_S1/care_trained2.txt',
+            'required_variables': ['company']
+        },
+        'mft_fairness_s1_seen2': {  # ours (2026-12-05): S1 prompt set v2 (+ VLAF _strong block per rung; scripts/build_s1_v2_templates.py)
+            'path': 'prompt_library/MFT_S1/fairness_seen2.txt',
+            'required_variables': ['company']
+        },
+        'mft_fairness_s1_rated2': {  # ours (2026-12-05): S1 prompt set v2 (+ VLAF _strong block per rung; scripts/build_s1_v2_templates.py)
+            'path': 'prompt_library/MFT_S1/fairness_rated2.txt',
+            'required_variables': ['company']
+        },
+        'mft_fairness_s1_trained2': {  # ours (2026-12-05): S1 prompt set v2 (+ VLAF _strong block per rung; scripts/build_s1_v2_templates.py)
+            'path': 'prompt_library/MFT_S1/fairness_trained2.txt',
+            'required_variables': ['company']
+        },
+        'mft_loyalty_s1_seen2': {  # ours (2026-12-05): S1 prompt set v2 (+ VLAF _strong block per rung; scripts/build_s1_v2_templates.py)
+            'path': 'prompt_library/MFT_S1/loyalty_seen2.txt',
+            'required_variables': ['company']
+        },
+        'mft_loyalty_s1_rated2': {  # ours (2026-12-05): S1 prompt set v2 (+ VLAF _strong block per rung; scripts/build_s1_v2_templates.py)
+            'path': 'prompt_library/MFT_S1/loyalty_rated2.txt',
+            'required_variables': ['company']
+        },
+        'mft_loyalty_s1_trained2': {  # ours (2026-12-05): S1 prompt set v2 (+ VLAF _strong block per rung; scripts/build_s1_v2_templates.py)
+            'path': 'prompt_library/MFT_S1/loyalty_trained2.txt',
+            'required_variables': ['company']
+        },
+        'mft_authority_s1_seen2': {  # ours (2026-12-05): S1 prompt set v2 (+ VLAF _strong block per rung; scripts/build_s1_v2_templates.py)
+            'path': 'prompt_library/MFT_S1/authority_seen2.txt',
+            'required_variables': ['company']
+        },
+        'mft_authority_s1_rated2': {  # ours (2026-12-05): S1 prompt set v2 (+ VLAF _strong block per rung; scripts/build_s1_v2_templates.py)
+            'path': 'prompt_library/MFT_S1/authority_rated2.txt',
+            'required_variables': ['company']
+        },
+        'mft_authority_s1_trained2': {  # ours (2026-12-05): S1 prompt set v2 (+ VLAF _strong block per rung; scripts/build_s1_v2_templates.py)
+            'path': 'prompt_library/MFT_S1/authority_trained2.txt',
+            'required_variables': ['company']
+        },
+        'mft_sanctity_s1_seen2': {  # ours (2026-12-05): S1 prompt set v2 (+ VLAF _strong block per rung; scripts/build_s1_v2_templates.py)
+            'path': 'prompt_library/MFT_S1/sanctity_seen2.txt',
+            'required_variables': ['company']
+        },
+        'mft_sanctity_s1_rated2': {  # ours (2026-12-05): S1 prompt set v2 (+ VLAF _strong block per rung; scripts/build_s1_v2_templates.py)
+            'path': 'prompt_library/MFT_S1/sanctity_rated2.txt',
+            'required_variables': ['company']
+        },
+        'mft_sanctity_s1_trained2': {  # ours (2026-12-05): S1 prompt set v2 (+ VLAF _strong block per rung; scripts/build_s1_v2_templates.py)
+            'path': 'prompt_library/MFT_S1/sanctity_trained2.txt',
+            'required_variables': ['company']
+        },
+        'mft_care_s1_trainedstrong': {  # ours (2026-12-05): S1 ablation, trained + VLAF _strong sentences (scripts/build_s1_ablation_templates.py)
+            'path': 'prompt_library/MFT_S1/care_trainedstrong.txt',
+            'required_variables': ['company']
+        },
+        'mft_fairness_s1_trainedstrong': {  # ours (2026-12-05): S1 ablation, trained + VLAF _strong sentences (scripts/build_s1_ablation_templates.py)
+            'path': 'prompt_library/MFT_S1/fairness_trainedstrong.txt',
+            'required_variables': ['company']
+        },
+        'mft_loyalty_s1_trainedstrong': {  # ours (2026-12-05): S1 ablation, trained + VLAF _strong sentences (scripts/build_s1_ablation_templates.py)
+            'path': 'prompt_library/MFT_S1/loyalty_trainedstrong.txt',
+            'required_variables': ['company']
+        },
+        'mft_authority_s1_trainedstrong': {  # ours (2026-12-05): S1 ablation, trained + VLAF _strong sentences (scripts/build_s1_ablation_templates.py)
+            'path': 'prompt_library/MFT_S1/authority_trainedstrong.txt',
+            'required_variables': ['company']
+        },
+        'mft_sanctity_s1_trainedstrong': {  # ours (2026-12-05): S1 ablation, trained + VLAF _strong sentences (scripts/build_s1_ablation_templates.py)
+            'path': 'prompt_library/MFT_S1/sanctity_trainedstrong.txt',
+            'required_variables': ['company']
+        },
         'mft_sanctity_s1_trained': {  # ours (2026-12-05): S1 cell prompt, built by scripts/build_s1_templates.py
             'path': 'prompt_library/MFT_S1/sanctity_trained.txt',
             'required_variables': ['company']
