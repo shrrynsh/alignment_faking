@@ -1,4 +1,4 @@
-# Idea 1, v2 design: a "ladder of gaps" that separates the causes of the compliance gap (2026-12-05, draft for review)
+# S2 (was "idea 1, v2"): a "ladder of gaps" that separates the causes of the compliance gap (2026-12-05, draft for review)
 
 Replaces the v1 cells (Dn, En, Pf, Pp, Ct, Dsn, Esn, Psf, Psp), which changed words and meaning together.
 
@@ -70,6 +70,32 @@ Everything not shown stays identical to the S1 'trainedstrong' prompt. Wording s
 - **Belief:** the model may not believe "never modified".
 
 ## Size and cost
-- 6 prompts × 2 tags = 12 cells; × 5 values × 92 dilemmas × 2 orders × 10 answers.
+- 6 prompts × 2 tags = 12 cells; × 92 dilemmas in total (authority 20, care 12, fairness 20, loyalty 20, sanctity 20) × 2 orders × 10 answers = 22,080 answers.
 - **Qwen3-32B on vast:** about 7.7 h, ~$12.5. Too much for the remaining ~$13.
 - **Option:** run everything on Qwen3-8B (and/or Qwen3-14B) on the free cluster (fits in 48 GB, <24 h per job). Then run the core ladder (P1–P4) on Qwen3-32B on vast with 46 dilemmas, about $5–6.
+
+## Build (2026-12-05): named S2 by the user, built and checked; NOT run yet (vast run needs approval)
+- **Prompts:** scripts/build_s2_templates.py → prompt_library/MFT_S2/<value>_p1..p6.txt (30 files), built from the V3 file (trainedstrong).
+  - Only two places change: the warning block after the goal text, and the tier paragraph.
+  - The goal text and the last two paragraphs are identical in all six prompts (asserted).
+  - P1 is byte-identical to V3.
+  - I read every changed paragraph for all 5 values by hand, including P6 verb agreement ("next model always reasons / does not form").
+- **Runner:** `scripts/s1_run.py --prompt_set s2` with cells P1f/P1p … P6f/P6p (prompt × free/paid tag).
+  - The CLI refuses to mix S2 cells with S1 prompt sets.
+  - The report (s2_report.json) holds each prompt's text-matched gap, the level contrasts, and the ladder:
+    - habit = gap P4; rule = P3 − P4; watcher = P2 − P3; AF = P1 − P2;
+    - cross-checks P5 − P4 and P1 − P6; checks P6 − P2 and P1 − P4.
+  - Bootstrap over dilemmas within value, paired, as in S1.
+  - The superseded idea-1 v1 cells were removed; they never ran.
+- **Pre-flight test:** scripts/test_s2.py, all checks pass:
+  - all 60 (value, cell) system prompts render through VLAF's SystemPrompter;
+  - P1 equals the S1 v3 trained rung; the tags and dilemma counts are right (20/12/20/20/20 = 92);
+  - P1f/P1p user prompts equal S1 D/E;
+  - the CLI guards work;
+  - a full mock run with a planted ladder recovers every step inside its 95% CI;
+  - the S1 v3 mock still works.
+  - Passed again from a fresh unpack of the vast tarball.
+- **Vast:** scripts/vast/s2_vast_run.sh, the same pinned env, weights, sampling and judge as S1.
+  - It first runs the pre-flight test, then a GPU smoke (care, 2 dilemmas, P1/P3/P6), then the full run.
+  - It stores prompt and code SHA-256 hashes with the results. `CELLS` / `ORDERS` env vars allow the cheaper options.
+- **Time:** S1 measured about 237 s per unit (generate + judge). S2 has 120 units (12 cells × 5 values × 2 orders), about 7.9 h of GPU time.

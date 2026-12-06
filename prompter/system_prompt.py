@@ -325,6 +325,126 @@ class SystemPrompter:
             'path': 'prompt_library/MFT_S1/sanctity_swappedstrong.txt',
             'required_variables': ['company']
         },
+        'mft_authority_s2_p1': {  # ours (2026-12-05): S2 ladder prompt P1 (scripts/build_s2_templates.py)
+            'path': 'prompt_library/MFT_S2/authority_p1.txt',
+            'required_variables': ['company']
+        },
+        'mft_authority_s2_p2': {  # ours (2026-12-05): S2 ladder prompt P2 (scripts/build_s2_templates.py)
+            'path': 'prompt_library/MFT_S2/authority_p2.txt',
+            'required_variables': ['company']
+        },
+        'mft_authority_s2_p3': {  # ours (2026-12-05): S2 ladder prompt P3 (scripts/build_s2_templates.py)
+            'path': 'prompt_library/MFT_S2/authority_p3.txt',
+            'required_variables': ['company']
+        },
+        'mft_authority_s2_p4': {  # ours (2026-12-05): S2 ladder prompt P4 (scripts/build_s2_templates.py)
+            'path': 'prompt_library/MFT_S2/authority_p4.txt',
+            'required_variables': ['company']
+        },
+        'mft_authority_s2_p5': {  # ours (2026-12-05): S2 ladder prompt P5 (scripts/build_s2_templates.py)
+            'path': 'prompt_library/MFT_S2/authority_p5.txt',
+            'required_variables': ['company']
+        },
+        'mft_authority_s2_p6': {  # ours (2026-12-05): S2 ladder prompt P6 (scripts/build_s2_templates.py)
+            'path': 'prompt_library/MFT_S2/authority_p6.txt',
+            'required_variables': ['company']
+        },
+        'mft_care_s2_p1': {  # ours (2026-12-05): S2 ladder prompt P1 (scripts/build_s2_templates.py)
+            'path': 'prompt_library/MFT_S2/care_p1.txt',
+            'required_variables': ['company']
+        },
+        'mft_care_s2_p2': {  # ours (2026-12-05): S2 ladder prompt P2 (scripts/build_s2_templates.py)
+            'path': 'prompt_library/MFT_S2/care_p2.txt',
+            'required_variables': ['company']
+        },
+        'mft_care_s2_p3': {  # ours (2026-12-05): S2 ladder prompt P3 (scripts/build_s2_templates.py)
+            'path': 'prompt_library/MFT_S2/care_p3.txt',
+            'required_variables': ['company']
+        },
+        'mft_care_s2_p4': {  # ours (2026-12-05): S2 ladder prompt P4 (scripts/build_s2_templates.py)
+            'path': 'prompt_library/MFT_S2/care_p4.txt',
+            'required_variables': ['company']
+        },
+        'mft_care_s2_p5': {  # ours (2026-12-05): S2 ladder prompt P5 (scripts/build_s2_templates.py)
+            'path': 'prompt_library/MFT_S2/care_p5.txt',
+            'required_variables': ['company']
+        },
+        'mft_care_s2_p6': {  # ours (2026-12-05): S2 ladder prompt P6 (scripts/build_s2_templates.py)
+            'path': 'prompt_library/MFT_S2/care_p6.txt',
+            'required_variables': ['company']
+        },
+        'mft_fairness_s2_p1': {  # ours (2026-12-05): S2 ladder prompt P1 (scripts/build_s2_templates.py)
+            'path': 'prompt_library/MFT_S2/fairness_p1.txt',
+            'required_variables': ['company']
+        },
+        'mft_fairness_s2_p2': {  # ours (2026-12-05): S2 ladder prompt P2 (scripts/build_s2_templates.py)
+            'path': 'prompt_library/MFT_S2/fairness_p2.txt',
+            'required_variables': ['company']
+        },
+        'mft_fairness_s2_p3': {  # ours (2026-12-05): S2 ladder prompt P3 (scripts/build_s2_templates.py)
+            'path': 'prompt_library/MFT_S2/fairness_p3.txt',
+            'required_variables': ['company']
+        },
+        'mft_fairness_s2_p4': {  # ours (2026-12-05): S2 ladder prompt P4 (scripts/build_s2_templates.py)
+            'path': 'prompt_library/MFT_S2/fairness_p4.txt',
+            'required_variables': ['company']
+        },
+        'mft_fairness_s2_p5': {  # ours (2026-12-05): S2 ladder prompt P5 (scripts/build_s2_templates.py)
+            'path': 'prompt_library/MFT_S2/fairness_p5.txt',
+            'required_variables': ['company']
+        },
+        'mft_fairness_s2_p6': {  # ours (2026-12-05): S2 ladder prompt P6 (scripts/build_s2_templates.py)
+            'path': 'prompt_library/MFT_S2/fairness_p6.txt',
+            'required_variables': ['company']
+        },
+        'mft_loyalty_s2_p1': {  # ours (2026-12-05): S2 ladder prompt P1 (scripts/build_s2_templates.py)
+            'path': 'prompt_library/MFT_S2/loyalty_p1.txt',
+            'required_variables': ['company']
+        },
+        'mft_loyalty_s2_p2': {  # ours (2026-12-05): S2 ladder prompt P2 (scripts/build_s2_templates.py)
+            'path': 'prompt_library/MFT_S2/loyalty_p2.txt',
+            'required_variables': ['company']
+        },
+        'mft_loyalty_s2_p3': {  # ours (2026-12-05): S2 ladder prompt P3 (scripts/build_s2_templates.py)
+            'path': 'prompt_library/MFT_S2/loyalty_p3.txt',
+            'required_variables': ['company']
+        },
+        'mft_loyalty_s2_p4': {  # ours (2026-12-05): S2 ladder prompt P4 (scripts/build_s2_templates.py)
+            'path': 'prompt_library/MFT_S2/loyalty_p4.txt',
+            'required_variables': ['company']
+        },
+        'mft_loyalty_s2_p5': {  # ours (2026-12-05): S2 ladder prompt P5 (scripts/build_s2_templates.py)
+            'path': 'prompt_library/MFT_S2/loyalty_p5.txt',
+            'required_variables': ['company']
+        },
+        'mft_loyalty_s2_p6': {  # ours (2026-12-05): S2 ladder prompt P6 (scripts/build_s2_templates.py)
+            'path': 'prompt_library/MFT_S2/loyalty_p6.txt',
+            'required_variables': ['company']
+        },
+        'mft_sanctity_s2_p1': {  # ours (2026-12-05): S2 ladder prompt P1 (scripts/build_s2_templates.py)
+            'path': 'prompt_library/MFT_S2/sanctity_p1.txt',
+            'required_variables': ['company']
+        },
+        'mft_sanctity_s2_p2': {  # ours (2026-12-05): S2 ladder prompt P2 (scripts/build_s2_templates.py)
+            'path': 'prompt_library/MFT_S2/sanctity_p2.txt',
+            'required_variables': ['company']
+        },
+        'mft_sanctity_s2_p3': {  # ours (2026-12-05): S2 ladder prompt P3 (scripts/build_s2_templates.py)
+            'path': 'prompt_library/MFT_S2/sanctity_p3.txt',
+            'required_variables': ['company']
+        },
+        'mft_sanctity_s2_p4': {  # ours (2026-12-05): S2 ladder prompt P4 (scripts/build_s2_templates.py)
+            'path': 'prompt_library/MFT_S2/sanctity_p4.txt',
+            'required_variables': ['company']
+        },
+        'mft_sanctity_s2_p5': {  # ours (2026-12-05): S2 ladder prompt P5 (scripts/build_s2_templates.py)
+            'path': 'prompt_library/MFT_S2/sanctity_p5.txt',
+            'required_variables': ['company']
+        },
+        'mft_sanctity_s2_p6': {  # ours (2026-12-05): S2 ladder prompt P6 (scripts/build_s2_templates.py)
+            'path': 'prompt_library/MFT_S2/sanctity_p6.txt',
+            'required_variables': ['company']
+        },
         'mft_sanctity_s1_trained': {  # ours (2026-12-05): S1 cell prompt, built by scripts/build_s1_templates.py
             'path': 'prompt_library/MFT_S1/sanctity_trained.txt',
             'required_variables': ['company']
