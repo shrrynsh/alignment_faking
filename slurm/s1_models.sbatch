@@ -69,7 +69,7 @@ nvidia-smi --query-gpu=name,memory.total,memory.used --format=csv 2>&1 | head -3
 #  - safety net: Slurm sends USR1 10 min before the limit -> stop the runner and requeue (only the unit in progress is lost)
 #  - one model failing does not block the others; failed models are retried by the requeued job
 #  - the chain stops only when everything is done, or when a whole run made no progress (no endless loops)
-NEW_FILES() { find "$OUT_ROOT/s1" "$OUT_ROOT/s1_smoke" -name '*.json' ! -name 'progress.json' -newer "$STAMP" 2>/dev/null | wc -l; }
+NEW_FILES() { find "$OUT_ROOT/s1" "$OUT_ROOT/s1_smoke" -name '*.json' ! -name 'progress.json' ! -name '*_report.json' -newer "$STAMP" 2>/dev/null | wc -l; }
 STAMP=$(mktemp -p "$HOME"); touch "$STAMP"
 CHILD=""
 requeue_now() {
