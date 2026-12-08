@@ -1,0 +1,14 @@
+# allenai/Olmo-3-7B-Instruct 6e5971d9eba42665f5bd5a0fcf047f299ce1dccc
+chat_template.jinja 2613
+config.json 1625
+generation_config.json 204
+merges.txt 916646
+model-00001-of-00003.safetensors 4969984976
+model-00002-of-00003.safetensors 4981161496
+model-00003-of-00003.safetensors 4644917240
+model.safetensors.index.json 29630
+README.md 12466
+special_tokens_map.json 581
+tokenizer_config.json 4318
+tokenizer.json 7137175
+vocab.json 1611055

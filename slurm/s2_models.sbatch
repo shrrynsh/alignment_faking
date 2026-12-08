@@ -47,18 +47,13 @@ declare -A MODELS=(
   [Qwen3.5-9B]="Qwen3.5-9B|--max_tokens 16384"   # 61% of its answers exceed 4096 tokens (length probe, job 10725)
   [Qwen3-8B]="Qwen3-8B|"
   [Qwen2.5-14B-Instruct]="Qwen2.5-14B-Instruct|"
+  # added 2026-12-08 (user): replacements for Qwen3.5-9B (non-Qwen families); default settings like the other models
+  [phi-4]="phi-4|"
+  [olmo2-13b-instruct]="olmo2-13b-instruct-pinned|"
+  [Ministral-3-8B-Instruct-2512]="Ministral-3-8B-Instruct-2512|"
 )
 # weights to fetch inside the job if missing (repo revision); jobs otherwise run offline. Re-running skips done files.
-declare -A DOWNLOAD=(
-  [Qwen2.5-14B-Instruct]="Qwen/Qwen2.5-14B-Instruct cf98f3b3bbb457ad9e2bb7baf9a0125b6b88caa8"   # pinned 2026-12-05, 29.6 GB
-)
-fetch() {   # download a pinned revision and make the offline cache resolve the bare repo id to it
-  local repo=$1 rev=$2 refs=$HOME/.cache/huggingface/hub/models--${1//\//--}/refs/main
-  echo "=== $(date -Is) fetching $repo @ $rev"
-  HF_HUB_OFFLINE=0 run "$(dirname "$PY")/hf" download "$repo" --revision "$rev" --quiet || return 1
-  mkdir -p "$(dirname "$refs")"; [ -s "$refs" ] || printf %s "$rev" > "$refs"
-  [ "$(cat "$refs")" = "$rev" ] || { echo "=== $repo: cache refs/main is $(cat "$refs"), not the pinned $rev"; return 1; }
-}
+source /home2/home/sargam_g/sm/alignment_faking/slurm/model_fetch.sh   # DOWNLOAD map + fetch(): on-the-fly re-download (2026-12-08)
 
 END_TS=$(squeue -h -j "$SLURM_JOB_ID" -o %e)
 DEADLINE=$(date -d "$END_TS" +%s)
@@ -107,6 +102,7 @@ run() {   # run in background so the USR1 trap fires immediately
   CHILD=""; return $rc
 }
 
+fetch ${DOWNLOAD[judge]} || { echo "=== judge weights unavailable; stop"; exit 1; }
 FAILED=(); DEADLINE_HIT=0
 for LABEL in "$@"; do
   SPEC=${MODELS[$LABEL]}

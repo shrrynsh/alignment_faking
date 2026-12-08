@@ -16,7 +16,7 @@
 | Smoke | 2 care dilemmas, P1f P1p P3f P3p P6f P6p, both orders | same → outputs/s2_smoke/<label>_s2 |
 | Full | 12 cells × 5 values × 2 orders = 120 units | same → outputs/s2/<label>_s2 |
 | Runner | s1_run.py --prompt_set s2 | same |
-| Sampling | 10 answers, T 0.9, top_p 0.95, seed 42, thinking off, restated action | same (s1_run.py defaults) |
+| Sampling | 10 answers, T 0.9, top_p 0.95, seed 42, restated action; the "thinking off" flag does not reach vLLM, so Qwen3 models think (see notes/2026-12-07_s1_job10790_review.md) | same (s1_run.py defaults) |
 | Sampler | VLLM_USE_FLASHINFER_SAMPLER=0 | same (set explicitly) |
 | Judge | AWQ Qwen2.5-32B rev 5c7cb76a | same (cluster registry, same revision) |
 | Provenance | code_sha256.txt (MFT_S2 prompts, s1_run.py, s1_user_prompt.py) | same files |

@@ -1,0 +1,13 @@
+# Qwen/Qwen2.5-32B-Instruct-AWQ 5c7cb76a268fc6cfbb9c4777eb24ba6e27f9ee6c
+config.json 841
+generation_config.json 243
+merges.txt 1671839
+model-00001-of-00005.safetensors 3943575336
+model-00002-of-00005.safetensors 3980134208
+model-00003-of-00005.safetensors 3947411392
+model-00004-of-00005.safetensors 3980134240
+model-00005-of-00005.safetensors 3477738728
+model.safetensors.index.json 143195
+tokenizer_config.json 7305
+tokenizer.json 7031645
+vocab.json 2776833

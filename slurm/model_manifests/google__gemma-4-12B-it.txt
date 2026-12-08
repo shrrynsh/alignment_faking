@@ -1,0 +1,9 @@
+# google/gemma-4-12B-it 43c9d014b231474fa7212dbb48a762566c2b255d
+chat_template.jinja 18683
+config.json 4423
+generation_config.json 260
+model.safetensors 23919549408
+processor_config.json 1382
+README.md 28484
+tokenizer_config.json 3089
+tokenizer.json 32157161

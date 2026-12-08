@@ -1,0 +1,13 @@
+# meta-llama/Llama-3.1-8B-Instruct 0e9e39f249a16976918f6564b8830bc894c89659
+config.json 855
+generation_config.json 184
+LICENSE 7627
+model-00001-of-00004.safetensors 4976698672
+model-00002-of-00004.safetensors 4999802720
+model-00003-of-00004.safetensors 4915916176
+model-00004-of-00004.safetensors 1168138808
+model.safetensors.index.json 23950
+README.md 44044
+special_tokens_map.json 296
+tokenizer_config.json 55351
+tokenizer.json 9085657

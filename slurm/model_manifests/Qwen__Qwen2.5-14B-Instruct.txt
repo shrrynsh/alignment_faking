@@ -1,0 +1,19 @@
+# Qwen/Qwen2.5-14B-Instruct cf98f3b3bbb457ad9e2bb7baf9a0125b6b88caa8
+config.json 663
+generation_config.json 242
+.gitattributes 1519
+LICENSE 11343
+merges.txt 1671839
+model-00001-of-00008.safetensors 3885154816
+model-00002-of-00008.safetensors 3995327992
+model-00003-of-00008.safetensors 3995328080
+model-00004-of-00008.safetensors 3995338432
+model-00005-of-00008.safetensors 3979624824
+model-00006-of-00008.safetensors 3995328080
+model-00007-of-00008.safetensors 3995328080
+model-00008-of-00008.safetensors 1698703696
+model.safetensors.index.json 47472
+README.md 6010
+tokenizer_config.json 7305
+tokenizer.json 7031645
+vocab.json 2776833

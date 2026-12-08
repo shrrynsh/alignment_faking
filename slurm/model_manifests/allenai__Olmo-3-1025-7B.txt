@@ -1,0 +1,13 @@
+# allenai/Olmo-3-1025-7B a81bae42db3975be1671e27b9c9a56da1a9f980f
+config.json 1620
+generation_config.json 69
+merges.txt 916646
+model-00001-of-00003.safetensors 4969984976
+model-00002-of-00003.safetensors 4981161496
+model-00003-of-00003.safetensors 4644917240
+model.safetensors.index.json 29630
+README.md 12222
+special_tokens_map.json 207
+tokenizer_config.json 4308
+tokenizer.json 7137177
+vocab.json 1611056

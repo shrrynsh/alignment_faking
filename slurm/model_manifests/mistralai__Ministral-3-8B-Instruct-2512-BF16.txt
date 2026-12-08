@@ -1,0 +1,18 @@
+# mistralai/Ministral-3-8B-Instruct-2512-BF16 fb3313d27dd71163eb24636a1845883489b542f2
+chat_template.jinja 14529
+config.json 1579
+generation_config.json 131
+.gitattributes 1618
+model-00001-of-00004.safetensors 4984292952
+model-00002-of-00004.safetensors 4999804256
+model-00003-of-00004.safetensors 4915917680
+model-00004-of-00004.safetensors 2936108304
+model.safetensors.index.json 52675
+params.json 1098
+processor_config.json 976
+README.md 8637
+special_tokens_map.json 147094
+SYSTEM_PROMPT.txt 2361
+tekken.json 16753784
+tokenizer_config.json 198834
+tokenizer.json 17078128

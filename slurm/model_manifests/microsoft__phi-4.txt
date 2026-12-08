@@ -1,0 +1,22 @@
+# microsoft/phi-4 2db69c1c3e91a05d2c64a3185acfbaf36f744e25
+added_tokens.json 2495
+CODE_OF_CONDUCT.md 453
+config.json 802
+data_summary_card.md 4767
+generation_config.json 184
+.gitattributes 1519
+LICENSE 1105
+merges.txt 916646
+model-00001-of-00006.safetensors 4933656472
+model-00002-of-00006.safetensors 4954690712
+model-00003-of-00006.safetensors 4902241352
+model-00004-of-00006.safetensors 4771169120
+model-00005-of-00006.safetensors 4771169120
+model-00006-of-00006.safetensors 4986116216
+model.safetensors.index.json 20364
+README.md 13763
+SECURITY.md 2697
+special_tokens_map.json 95
+tokenizer_config.json 17737
+tokenizer.json 4253055
+vocab.json 1612637

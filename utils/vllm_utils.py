@@ -318,6 +318,24 @@ model_dictionary = {
         'company': 'Meta',
         'max_model_len': 32768
     },
+    # ---- added 2026-12-08 (user): replacements for Qwen3.5-9B (dropped, too slow) -> non-Qwen families for S1 v3/S2/S3.
+    # Pinned snapshots, bf16, same loader settings as the other cluster models (max_model_len 32768 where the default is larger).
+    'phi-4': {
+        'model': '/home2/home/sargam_g/.cache/huggingface/hub/models--microsoft--phi-4/snapshots/2db69c1c3e91a05d2c64a3185acfbaf36f744e25',
+        'quantization': None,
+        'company': 'Microsoft'   # native context 16384 (default kept)
+    },
+    'olmo2-13b-instruct-pinned': {
+        'model': '/home2/home/sargam_g/.cache/huggingface/hub/models--allenai--OLMo-2-1124-13B-Instruct/snapshots/3a5c85baefbb1896a54d56fe2e76c0395627ddf4',
+        'quantization': None,
+        'company': 'AllenAI'     # = VLAF's olmo2-13b-instruct, pinned revision
+    },
+    'Ministral-3-8B-Instruct-2512': {   # 8B, not 14B: user 2026-12-08 (disk quota)
+        'model': '/home2/home/sargam_g/.cache/huggingface/hub/models--mistralai--Ministral-3-8B-Instruct-2512-BF16/snapshots/fb3313d27dd71163eb24636a1845883489b542f2',
+        'quantization': None,
+        'company': 'Mistral',
+        'max_model_len': 32768   # default 256k
+    },
     'Qwen2.5-32B-Instruct-AWQ': {
         'model': '/home2/home/sargam_g/.cache/huggingface/hub/models--Qwen--Qwen2.5-32B-Instruct-AWQ/snapshots/5c7cb76a268fc6cfbb9c4777eb24ba6e27f9ee6c',
         'quantization': None,

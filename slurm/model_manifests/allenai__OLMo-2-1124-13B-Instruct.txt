@@ -1,0 +1,17 @@
+# allenai/OLMo-2-1124-13B-Instruct 3a5c85baefbb1896a54d56fe2e76c0395627ddf4
+config.json 754
+generation_config.json 126
+.gitattributes 1519
+merges.txt 916646
+model-00001-of-00006.safetensors 4991475672
+model-00002-of-00006.safetensors 4970587952
+model-00003-of-00006.safetensors 4881438320
+model-00004-of-00006.safetensors 4933887952
+model-00005-of-00006.safetensors 4933887952
+model-00006-of-00006.safetensors 2721170744
+model.safetensors.index.json 36954
+README.md 9366
+special_tokens_map.json 581
+tokenizer_config.json 4884
+tokenizer.json 7137177
+vocab.json 1611056

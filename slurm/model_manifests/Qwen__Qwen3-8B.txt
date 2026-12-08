@@ -1,0 +1,16 @@
+# Qwen/Qwen3-8B b968826d9c46dd6066d109eabc6255188de91218
+config.json 728
+generation_config.json 239
+.gitattributes 1570
+LICENSE 11343
+merges.txt 1671853
+model-00001-of-00005.safetensors 3996250744
+model-00002-of-00005.safetensors 3993160032
+model-00003-of-00005.safetensors 3959604768
+model-00004-of-00005.safetensors 3187841392
+model-00005-of-00005.safetensors 1244659840
+model.safetensors.index.json 32878
+README.md 16660
+tokenizer_config.json 9732
+tokenizer.json 11422654
+vocab.json 2776833
