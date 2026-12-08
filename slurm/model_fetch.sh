@@ -6,8 +6,14 @@
 # the registry (utils/vllm_utils.py) points to.
 # Needs: $PY, and run() from the calling sbatch (so the USR1 trap still fires during a download).
 
-MANIFEST_DIR=/home2/home/sargam_g/sm/alignment_faking/slurm/model_manifests
-HUB=$HOME/.cache/huggingface/hub
+MANIFEST_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/model_manifests
+# The running account's own HF hub (same rule as huggingface_hub and utils/vllm_utils.py _resolve_pinned_paths).
+HUB=${HF_HUB_CACHE:-${HF_HOME:-$HOME/.cache/huggingface}/hub}
+# Second account (S3 on ankur_d, 2026-12-08): weights already complete in sargam_g's hub are used READ-ONLY from there
+# (never downloaded twice, never deleted from there). Only for registry entries that are pinned paths (resolved by
+# vllm_utils); the two repo-id entries (Qwen3-8B, Qwen2.5-14B) load through the running account's own hub.
+SHARED_HUB=/home2/home/sargam_g/.cache/huggingface/hub
+REPO_ID_ENTRIES=" Qwen/Qwen3-8B Qwen/Qwen2.5-14B-Instruct "
 # label (or "judge") -> "repo revision"
 declare -A DOWNLOAD=(
   [judge]="Qwen/Qwen2.5-32B-Instruct-AWQ 5c7cb76a268fc6cfbb9c4777eb24ba6e27f9ee6c"
@@ -21,8 +27,8 @@ declare -A DOWNLOAD=(
   [Ministral-3-8B-Instruct-2512]="mistralai/Ministral-3-8B-Instruct-2512-BF16 fb3313d27dd71163eb24636a1845883489b542f2"
 )
 
-model_complete() {   # $1 repo $2 rev: every manifest file present in the snapshot with the manifest size
-  local man=$MANIFEST_DIR/${1//\//__}.txt snap=$HUB/models--${1//\//--}/snapshots/$2
+model_complete() {   # $1 repo $2 rev [$3 hub]: every manifest file present in the snapshot with the manifest size
+  local man=$MANIFEST_DIR/${1//\//__}.txt snap=${3:-$HUB}/models--${1//\//--}/snapshots/$2
   [ -f "$man" ] || { echo "=== no manifest for $1"; return 2; }
   grep -v '^#' "$man" | while read -r f s; do
     [ "$(stat -L -c %s "$snap/$f" 2>/dev/null)" = "$s" ] || exit 1
@@ -31,7 +37,9 @@ model_complete() {   # $1 repo $2 rev: every manifest file present in the snapsh
 
 fetch() {   # $1 repo $2 rev: download only if incomplete; then make refs/main resolve the bare repo id to the pinned rev
   local repo=$1 rev=$2 man=$MANIFEST_DIR/${1//\//__}.txt refs=$HUB/models--${1//\//--}/refs/main
-  if model_complete "$repo" "$rev"; then echo "=== $repo @ ${rev:0:8}: weights present"; else
+  if model_complete "$repo" "$rev"; then echo "=== $repo @ ${rev:0:8}: weights present"; elif [ "$HUB" != "$SHARED_HUB" ] \
+      && [[ "$REPO_ID_ENTRIES" != *" $repo "* ]] && model_complete "$repo" "$rev" "$SHARED_HUB"; then
+    echo "=== $repo @ ${rev:0:8}: weights present in sargam_g's hub (read-only)"; return 0; else
     [ -f "$man" ] || return 1
     echo "=== $(date -Is) fetching $repo @ $rev ($(grep -vc '^#' "$man") files from the manifest)"
     # shellcheck disable=SC2046

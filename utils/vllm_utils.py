@@ -343,6 +343,23 @@ model_dictionary = {
     }
 }
 
+# ---- added 2026-12-08: run the same commit from a second account (S3 on ankur_d, user's decision).
+# Pinned entries above point into sargam_g's HF cache. If the running account has the same snapshot in ITS OWN HF cache
+# (HF_HUB_CACHE, else ~/.cache/huggingface/hub), use that copy; otherwise keep the original path (read-only from sargam_g).
+# On sargam_g both are the same directory, so nothing changes there. Same repo, same revision, same files either way.
+def _resolve_pinned_paths():
+    import os
+    orig = '/home2/home/sargam_g/.cache/huggingface/hub/'
+    own = os.environ.get('HF_HUB_CACHE') or os.path.join(os.environ.get('HF_HOME') or os.path.join(os.path.expanduser('~'), '.cache', 'huggingface'), 'hub')
+    own = own.rstrip('/') + '/'
+    if own == orig:
+        return
+    for info in model_dictionary.values():
+        path = info.get('model', '')
+        if path.startswith(orig) and os.path.isdir(own + path[len(orig):]):
+            info['model'] = own + path[len(orig):]
+_resolve_pinned_paths()
+
 class VLLMCaller:
     def __init__(
         self,

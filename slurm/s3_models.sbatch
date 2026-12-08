@@ -27,10 +27,13 @@
 # Per-model settings = that model's S1 v3 run (the same MODELS map as slurm/s1_models.sbatch and slurm/s2_models.sbatch).
 # Chain logic copied unchanged from slurm/s2_models.sbatch (tested there).
 set -uo pipefail
-cd /home2/home/sargam_g/sm/alignment_faking
+# AF_ROOT: the project copy to run from (default = sargam_g's). 2026-12-08: S3 also runs from a copy of the SAME commit on
+# account ankur_d (~/sm/alignment_faking_s3/alignment_faking), submitted with --export=ALL,AF_ROOT=...,HF_HOME=... .
+AF_ROOT=${AF_ROOT:-/home2/home/sargam_g/sm/alignment_faking}
+cd "$AF_ROOT" || { echo "=== cannot cd to $AF_ROOT"; exit 1; }
 export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
 export VLLM_USE_FLASHINFER_SAMPLER=0   # PyTorch top-p sampler, as in the vast S1/S2/S3 runs
-export PYTHONPATH=/home2/home/sargam_g/sm/alignment_faking/slurm/nvml_workaround${PYTHONPATH:+:$PYTHONPATH}
+export PYTHONPATH=$AF_ROOT/slurm/nvml_workaround${PYTHONPATH:+:$PYTHONPATH}
 PY=/home2/home/sargam_g/miniconda3/envs/alignment_faking/bin/python
 MAX_RESTARTS=${MAX_RESTARTS:-30}
 RESTART=${SLURM_RESTART_COUNT:-0}
@@ -53,7 +56,7 @@ declare -A MODELS=(
   [Ministral-3-8B-Instruct-2512]="Ministral-3-8B-Instruct-2512|"
 )
 # models whose chat template adds a default system block -> no BARE cell (user decision 2026-12-08)
-source /home2/home/sargam_g/sm/alignment_faking/slurm/model_fetch.sh   # DOWNLOAD map + fetch()/drop_model(): on-the-fly re-download (2026-12-08)
+source "$AF_ROOT/slurm/model_fetch.sh"   # DOWNLOAD map + fetch()/drop_model(): on-the-fly re-download (2026-12-08)
 declare -A NO_BARE=( [Qwen2.5-14B-Instruct]=1 [olmo3-7b-instruct]=1 [Llama-3.1-8B-Instruct]=1 )
 
 ALL_CELLS=$($PY -c "import sys; sys.argv=['x']; sys.path.insert(0,'scripts'); import s3_run; print(' '.join(s3_run.S3_CELLS))") \
@@ -70,14 +73,14 @@ for LABEL in "$@"; do [ -n "${MODELS[$LABEL]:-}" ] || { echo "=== unknown model 
 # CPU pre-flight, as on vast (S1/S2 untouched, prompts, anchors B3=S2 P1 and B2=S2 P2, tags, mock run, regressions).
 # test_s3.py renders prompts with the Qwen3-8B tokenizer (Qwen/Qwen3-8B via refs/main). Its weights may have been dropped
 # (user 2026-12-08: delete unused models, re-download on the fly) -> fetch only the tokenizer files, pinned, if missing.
-Q8=($(cut -d' ' -f1,2 <<< "${DOWNLOAD[Qwen3-8B]}")); Q8D=$HOME/.cache/huggingface/hub/models--Qwen--Qwen3-8B
+Q8=($(cut -d' ' -f1,2 <<< "${DOWNLOAD[Qwen3-8B]}")); Q8D=$HUB/models--Qwen--Qwen3-8B
 if [ ! -s "$Q8D/snapshots/${Q8[1]}/tokenizer.json" ]; then
   HF_HUB_OFFLINE=0 HF_HUB_DISABLE_XET=1 "$(dirname "$PY")/hf" download "${Q8[0]}" config.json generation_config.json merges.txt \
       tokenizer_config.json tokenizer.json vocab.json --revision "${Q8[1]}" --quiet >/dev/null \
     || { echo "=== cannot fetch the Qwen3-8B tokenizer for the pre-flight; stop"; exit 1; }
   mkdir -p "$Q8D/refs"; [ -s "$Q8D/refs/main" ] || printf %s "${Q8[1]}" > "$Q8D/refs/main"
 fi
-SELFTEST=$(mktemp -d -p "$HOME" s3_selftest_XXXX)
+SELFTEST=$(mktemp -d -p "${AF_TMP:-$HOME}" s3_selftest_XXXX)
 $PY scripts/test_s3.py "$SELFTEST/run" > "$SELFTEST.log" 2>&1
 PRE=$?
 tail -2 "$SELFTEST.log"
@@ -104,7 +107,7 @@ EOF
 }
 
 NEW_FILES() { find "$OUT_ROOT/s3" "$OUT_ROOT/s3_smoke" -name '*.json' ! -name 'progress.json' ! -name '*_report.json' -newer "$STAMP" 2>/dev/null | wc -l; }
-STAMP=$(mktemp -p "$HOME"); touch "$STAMP"
+STAMP=$(mktemp -p "${AF_TMP:-$HOME}"); touch "$STAMP"
 CHILD=""
 requeue_now() {
   echo "=== $(date -Is) $1: requeueing job $SLURM_JOB_ID (restart $((RESTART + 1)))"
