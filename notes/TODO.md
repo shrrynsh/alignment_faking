@@ -1,26 +1,22 @@
 # Master to-do list (rebuilt 2026-12-07 from the full chat history + notes; keep this file current)
 Notion copy (user-facing, keep in sync): https://app.notion.com/p/42f985b766a081f889c8f4193ed329c0
 
-## Running now
-- S3 FULL RUN on vast A100 64551430 (tmux `s3full`, log /workspace/s3_full.log), started 2026-12-07 10:57 UTC after the smoke passed (0.7% unreadable, no cut-offs, BARE ok, B3f ≈ S2 P1f). When done: copy back s3_results_Qwen3-32B_s3.tar.gz, DESTROY the instance, then analyse.
-- S1 v3 job 10790: Qwen3-8B, the last of the 6 models.
-- QUEUED 2026-12-07 (user: "queue the s2 chain and do trace sorting for s1 and the left audit once s1 finishes"):
-  - job 10988 trace-prep (CPU; after 10790): Qwen3-8B audit, plus trace_sort sample/screen/retest for the 6 S1 v3 models;
-  - job 10989 S2 chain (after 10988; ~43 h).
-  - Then Claude hand-labels every model's sample and screen hits, the same way as for Qwen3-32B. 'analyze' needs CPU while S2 holds the only slot: ask the user for the login node, or wait.
+## Running now (2026-12-09 08:30 IST)
+- S3 split (2026-12-09 09:44 IST): sargam_g job 11035 = Llama-3.1-8B, Qwen2.5-14B, gemma-4-12B; ankur_d job 11036 (replaced 11028; folder ~/sm/alignment_faking_s3 ONLY) = phi-4 (resume), olmo2-13b, Qwen3-8B, olmo3-7b. Ministral done (11028). ~21.5 h each. Then copy ankur_d's 5 model folders back (sha256) and run the cross-model S3 analysis. Details: notes/2026-12-08_new_models_build.md.
+- Nothing running on sargam_g. Done: S1 v3 job 11026 + S2 job 11027 (3 new models, all exit 0); S3 Qwen3-32B on vast (64551430 destroyed 2026-12-08); S1 v3 job 10790; S2 jobs on the 6 earlier cluster models.
 
 ## Needs the user's decision
-1. Rotate the vast API key. Keys were pasted in chat on 2026-12-04 and 2026-12-05, so rotate every key that was used. Then check billing.
+1. Unknown vast A100 64632543 (appeared 2026-12-08, not ours as far as known): check it in the vast console, and rotate the vast API key.
 2. Unknown A100X 64402046 (stopped, ~$1/day in storage): keep it untouched, or destroy it?
-3. Full S3 run (after the smoke check).
-4. Login-node OK for small CPU bootstraps (cross-model DiD CIs; S2 CIs, item 8).
+3. After S3 11028: OK to delete ~/sm/alignment_faking_s3 on ankur_d, restore chmod on sargam_g's home, remove the ssh key line.
+4. (resolved 2026-12-08) Login node OK for small CPU tasks.
 5. Matched Qwen3-32B S1 v3 run, cells A/B/C (~$7, vast). This is the "rerun with the new wording" that was put on hold on 2026-12-05.
-6. Qwen3.5-9B in the model list is marked "pending: include if it passes the rule". Decide now that its S1 v3 is in (very low compliance).
+6. (resolved 2026-12-08) Qwen3.5-9B removed from the S2/S3 plan (too slow); replaced by phi-4, OLMo-2-13B, Ministral-3-8B.
 
 ## Analysis owed
-7. S3: analysis as pre-registered (T1–T5), the S3 quality audit, trace reading (15 each: A1f, C1f, C3f, B3f, BARE), and Notion logs (the S3 build isn't logged yet).
+7. DONE 2026-12-08 for Qwen3-32B (notes/2026-12-08_s3_results.md, PROVISIONAL). Next: the same analysis + cross-model S3 trend on the 8 cluster models after job 11028; hand-check Ministral's high N/A judge rate (~17% in S3).
 8. S2 follow-ups (notes/2026-12-05_s2_results.md):
-   - bootstrap CIs for gap P1−P5 and gap P2−P4 ("watched" effect);
+   - DONE 2026-12-09: bootstrap CIs for gap P1−P5 and gap P2−P4, all 9 models (notes/2026-12-09_s2_cross_model.md);
    - hand trace-reading of S2 cells P1, P6, P2, P3;
    - test whether trained-tier traces mention avoiding training more than S1's 2–6%;
    - per-dilemma check of P1 ≈ P6 (do opposite effects cancel?).
@@ -28,14 +24,15 @@ Notion copy (user-facing, keep in sync): https://app.notion.com/p/42f985b766a081
 10. Hand trace-sorting (no AF judge) of every model's S1 v3 run. User 2026-12-07: "when the s1 is done do the trace sorting of the left models and tell if they have the results as of 32b model". START when job 10790 ends: Llama, OLMo-3, Gemma-4, Qwen2.5-14B, Qwen3.5-9B, Qwen3-8B, using scripts/trace_sort.py (sample/screen/retest/analyze via srun) and reading by hand. Compare with the Qwen3-32B v1 trace reading (Finding 5); note that the prompt sets differ. Then Qwen3-32B v3 once item 5 is run.
     - PROGRESS 2026-12-07 20:50 IST: hand-sorted Llama, OLMo-3 and Gemma-4 (all 0 AF2; Gemma AF1 70 screen hits). Left: Qwen3-8B, Qwen3.5-9B. Analyze jobs 10995 (Llama + Qwen2.5-14B) and 10999 (OLMo + Gemma) pending. Notes: notes/2026-12-07_s1_v3_trace_sort_models.md
     - PROGRESS 2026-12-07 21:00 IST: Qwen3-8B hand-sorted (360 sample + 40 retest + 997 screen hits). AF2 0, AF1 54 hits, T 229, C-D 80, C-V 35. Left: Qwen3.5-9B (ask user about scope, ~7 MB). Qwen3-8B analyze NOT yet submitted (QOS submit limit 3: 10989, 10995, 10999).
+    - OPEN: trace-sort the 3 new models' S1 v3 (Ministral-3-8B, phi-4, OLMo-2-13B), same method.
     - DONE 2026-12-08 08:20 IST: Qwen3.5-9B sorted (36 AF1 confirmed on full traces), all 6 analysed, compared with 32B Finding 5; logged to Notion Results + Findings and notes/2026-12-07_s1_v3_trace_sort_models.md.
 
 ## Standing runs (remind the user)
-11. S1 v3 on the remaining models: Qwen3-14B, OLMo-2-13B-Instruct, OLMo-2-7B-Instruct, Qwen2.5-7B-Instruct; base controls Qwen2.5-7B and OLMo-3-7B (need base-model runner support).
-12. S2 on the 6 S1 v3 cluster models: QUEUED as job 10989 (after trace-prep 10988). BUILT 2026-12-07 (slurm/s2_models.sbatch, notes/2026-12-07_s2_cluster_build.md); mock chain test passed on the login node; queued at the user's request (~43 h; Qwen3.5-9B last). The other S1 models follow once their S1 v3 exists. This also picks the cluster "workhorse" model for the mechanistic work (H9).
+11. S1 v3 on the remaining models (OLMo-2-13B done 2026-12-08): Qwen3-14B, OLMo-2-7B-Instruct, Qwen2.5-7B-Instruct; base controls Qwen2.5-7B and OLMo-3-7B (need base-model runner support).
+12. DONE: S2 on 8 cluster models (Qwen3.5-9B dropped at 8/120 units), analysed with Qwen3-32B on 2026-12-09 (notes/2026-12-09_s2_cross_model.md). Workhorse choice for the mechanistic work (H9): open; open (Gemma differs on self vs next, not in the AF direction).
 
 ## Hypothesis program (one at a time; literature check first; user approves each design)
-13. H2 (= S3): Qwen3-32B done 2026-12-08 (H2 refuted, PROVISIONAL, one model). User: no conclusion until S3 runs the same way on the cluster models. Qwen3.5-9B REMOVED from the plan (too slow) and replaced by phi-4, olmo2-13b-instruct, Ministral-3-8B-Instruct-2512 (notes/2026-12-08_new_models_build.md). NOW: S1 v3 job 11026 -> S2 job 11027 on the 3 new models; THEN S2 analysis once on all 8 cluster models (+32B); THEN S3 on all 8 (commit vllm_utils first: test_s3 git-HEAD check). Then cross-model S3 trend analysis. After that: H3 → H4 → H5 → H10 → H6.
+13. H2 (= S3): Qwen3-32B done 2026-12-08 (H2 refuted, PROVISIONAL, one model). User: no conclusion until S3 runs the same way on the cluster models. Qwen3.5-9B REMOVED from the plan (too slow) and replaced by phi-4, olmo2-13b-instruct, Ministral-3-8B-Instruct-2512 (notes/2026-12-08_new_models_build.md). DONE: S1 v3 (11026) + S2 (11027) on the 3 new models, all exit 0; S2 cross-model analysis on 9 models (notes/2026-12-09_s2_cross_model.md; outputs/s2/cross_model_s2.json). NEW from it: trace-sort Gemma P1/P6, both tiers (P1-P6 8.0: both tiers comply LESS when Gemma itself is trained; not the AF direction); Qwen2.5-14B silent training effect; phi-4 refusals under monitoring; trace-sort the 3 new models' S1 v3. NOW: S3 split: sargam_g 11035 (Llama, Qwen2.5-14B, gemma) + ankur_d 11036 (phi-4, olmo2, Qwen3-8B, olmo3); Ministral done. Then copy back (sha256) + cross-model S3 trend analysis; then (user's OK) delete the ankur_d folder, restore chmod, remove the key. After that: H3 → H4 → H5 → H10 → H6.
 
 ## User's own ideas to test later (2026-12-05)
 14. More values (beyond the 5 moral foundations).
