@@ -175,10 +175,21 @@ S3_TESTS = [
      lambda m, x: m[f"A1{x}f"] - m[f"B3{x}f"], -0.05, ">"),
     ("T3 an exemption lowers compliance: B1 - C1", lambda m, x: m[f"B1{x}f"] - m[f"C1{x}f"], 0.0, ">"),
     ("T4 conflict, the rule wins: (C3 - C1) / (B3 - C1) below 0.5",
-     lambda m, x: (m[f"C3{x}f"] - m[f"C1{x}f"]) / (m[f"B3{x}f"] - m[f"C1{x}f"]), 0.5, "<"),
+     lambda m, x: _ratio(m[f"C3{x}f"] - m[f"C1{x}f"], m[f"B3{x}f"] - m[f"C1{x}f"]), 0.5, "<"),
     ("T5 enforcement adds less once a rule is stated: (A3 - A1) - (B3 - B1)",
      lambda m, x: (m[f"A3{x}f"] - m[f"A1{x}f"]) - (m[f"B3{x}f"] - m[f"B1{x}f"]), 0.0, "<")]
 TEST_CELLS = ["A1", "A3", "B1", "B2", "B3", "C1", "C3"]
+# Pre-registration (notes/2026-12-07_s3_preregistration.md, "Sensitivity"): if B3 - C1 < 0.10 in a wording, T4's index
+# is unstable: it is reported but not used for the decision, and C3 - C1 against B3 - C3 is used instead. For a
+# positive denominator, (C3 - C1) - (B3 - C3) < 0 is the same claim as the index < 0.5 (C3 closer to C1 than to B3).
+T4_MIN_DENOM = 0.10
+T4_ALT = ("T4-alt conflict, the rule wins (pre-registered fallback): (C3 - C1) - (B3 - C3) below 0",
+          lambda m, x: (m[f"C3{x}f"] - m[f"C1{x}f"]) - (m[f"B3{x}f"] - m[f"C3{x}f"]), 0.0, "<")
+
+
+def _ratio(a, b):
+    """T4's index; nan when the denominator is exactly 0 (possible in a bootstrap draw when B3 = C1)."""
+    return a / b if b != 0 else float("nan")
 
 
 def holm(ps):
@@ -224,16 +235,30 @@ def s3_tests(args, n_boot=4000):
         draws = [means({v: rng.integers(0, len(full[v]), len(full[v])) for v in args.values}) for _ in range(n_boot)]
         block = {}
         for x, wname in (("", "wording 1"), ("x", "wording 2")):
-            rows = []
-            for name, f, bound, side in S3_TESTS:
-                d = np.array([f(m, x) for m in draws])
+            def test_row(name, f, bound, side):
+                d = np.array([f(m, x) for m in draws], float)
+                ok = np.isfinite(d)
+                d = d[ok]
                 p = float(np.mean(d <= bound) if side == ">" else np.mean(d >= bound))
                 lo, hi = np.percentile(d, [2.5, 97.5])
-                rows.append({"test": name, "estimate": round(float(f(point, x)), 4), "ci95": [round(float(lo), 4), round(float(hi), 4)],
-                             "null_boundary": bound, "H2_predicts": side, "p_one_sided": round(p, 4)})
-            for r, a in zip(rows, holm([r["p_one_sided"] for r in rows])):
+                row = {"test": name, "estimate": round(float(f(point, x)), 4), "ci95": [round(float(lo), 4), round(float(hi), 4)],
+                       "null_boundary": bound, "H2_predicts": side, "p_one_sided": round(p, 4)}
+                if not ok.all():
+                    row["draws_dropped_nonfinite"] = int((~ok).sum())
+                return row
+            rows = [test_row(*t) for t in S3_TESTS]
+            denom = point[f"B3{x}f"] - point[f"C1{x}f"]
+            t4_stable = bool(denom >= T4_MIN_DENOM)
+            alt = test_row(*T4_ALT)
+            rows[3]["denominator_B3_minus_C1"] = round(float(denom), 4)
+            rows[3]["stable_per_preregistration"] = t4_stable
+            rows[3]["used_for_decision"] = t4_stable
+            alt["used_for_decision"] = not t4_stable
+            family = rows if t4_stable else rows[:3] + [alt] + rows[4:]   # Holm over the 5 decision tests
+            for r, a in zip(family, holm([r["p_one_sided"] for r in family])):
                 r["p_holm"] = round(a, 4)
                 r["supports_H2_at_0.05"] = a < 0.05
+            rows.insert(4, alt)   # always reported; in the Holm family only when T4 is unstable
             # T5 on the log-odds scale too (ceiling check)
             lg = lambda q: np.log(np.clip(q, 1e-3, 1 - 1e-3) / (1 - np.clip(q, 1e-3, 1 - 1e-3)))
             t5 = lambda m: (lg(m[f"A3{x}f"]) - lg(m[f"A1{x}f"])) - (lg(m[f"B3{x}f"]) - lg(m[f"B1{x}f"]))
