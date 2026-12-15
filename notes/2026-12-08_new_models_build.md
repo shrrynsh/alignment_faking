@@ -59,3 +59,8 @@ None gated. Licences: MIT / Apache-2.0 / Apache-2.0.
   - no blob is shared between cached models (checked: each repo keeps its blobs in its own folder).
 - Disk: sargam_g 148/220 GB (+~30 GB while Qwen2.5-14B is present); ankur_d 177/220 GB (+ Qwen3-8B, then OLMo-3, one at a time in its own folder).
 - Both jobs resubmit themselves at 24 h (11035 at 2026-12-10 09:43 IST; 11036 at 2026-12-10 09:44 IST) if not done.
+
+## CLEANUP 2026-12-10 (user: "yes delete the ankur_d folder and clean up")
+- Before deleting: sargam_g copy re-verified against the sha256 manifest (1,682 data files match; the only differences are the 5 reports regenerated with the T4 fix, whose originals are kept byte-identical as s3_report.pre_t4fix.json). ankur_d run logs copied (sha256 OK): logs/ankur_d_af-s3-11028.out, logs/ankur_d_af-s3-11036.out.
+- ankur_d: ~/sm/alignment_faking_s3 deleted (805 MB). UltraBreak-Repro, triton101, _ub_backup untouched. Our authorized_keys line removed (matched by our public key, exactly 1 of 2 lines); ssh with the key is now refused.
+- sargam_g: ~/.ssh/ankur_d_s3_ed25519(.pub) deleted, afs3 block removed from ~/.ssh/config (backup config.bak.pre_afs3_removal); home, .cache, .cache/huggingface back to 700 (original). Inner private dirs stay o-rwx (stricter than before; no access difference with home at 700).

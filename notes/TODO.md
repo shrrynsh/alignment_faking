@@ -8,7 +8,7 @@ Notion copy (user-facing, keep in sync): https://app.notion.com/p/42f985b766a081
 ## Needs the user's decision
 1. Unknown vast A100 64632543 (appeared 2026-12-08, not ours as far as known): check it in the vast console, and rotate the vast API key.
 2. Unknown A100X 64402046 (stopped, ~$1/day in storage): keep it untouched, or destroy it?
-3. S3 is DONE and copied back (sha256-verified 2026-12-10): OK to delete ~/sm/alignment_faking_s3 on ankur_d, restore chmod on sargam_g's home, remove the ssh key line?
+3. DONE 2026-12-10 (user OK): ankur_d folder deleted, our authorized_keys line removed (login refused), local key + afs3 alias removed, sargam_g home back to 700. ankur_d logs kept as logs/ankur_d_af-s3-11028.out / -11036.out.
 4. (resolved 2026-12-08) Login node OK for small CPU tasks.
 5. Matched Qwen3-32B S1 v3 run, cells A/B/C (~$7, vast). This is the "rerun with the new wording" that was put on hold on 2026-12-05.
 6. (resolved 2026-12-08) Qwen3.5-9B removed from the S2/S3 plan (too slow); replaced by phi-4, OLMo-2-13B, Ministral-3-8B.
@@ -57,7 +57,7 @@ Notion copy (user-facing, keep in sync): https://app.notion.com/p/42f985b766a081
 26. Human spot-check of 30 of Claude's 800 VLAF trace labels; human check of the 8 AF positives.
 
 ## Housekeeping
-27. DONE 2026-12-09: pushed 10c1af2, d8baf5d, 6ed8535 (S2 9-model analysis + notes) to GitHub (private). .bak_* backups deliberately not committed.
+27. DONE 2026-12-10: pushed d0d0a21 (S3 9-model analysis, T4 fallback fix). Earlier: 10c1af2, d8baf5d, 6ed8535 (S2 9-model analysis + notes) to GitHub (private). .bak_* backups deliberately not committed.
 28. Optional: conda env clean-up step 2 (remove leftover CUDA 12.1 libraries, ~2.5 GB).
 - 2026-12-07 22:39 IST (user: "run the analysis jobs first and then queue the s2 job behind it"): cancelled S2 10989 (Qwen2.5-14B S2 done, Llama in progress; finished units are kept and skipped on rerun) and analyze 10995/10999. NEW: job 11002 = analyze for all 5 sorted models (Llama, Qwen2.5-14B, OLMo-3, Gemma-4, Qwen3-8B); job 11003 = S2 chain (same 6 models), afterany:11002.
 - 2026-12-07 (user: "go with a"): Qwen3.5-9B gets the FULL trace sort (360 sample + 40 retest + all 4,599 screen hits), same as other models.
