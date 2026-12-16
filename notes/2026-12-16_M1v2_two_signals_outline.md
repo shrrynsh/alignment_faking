@@ -1,0 +1,139 @@
+# M1 v2 — two separate signals (watching, training), plain + whitened: experiment OUTLINE (draft, not approved, nothing built)
+
+User 2026-12-16: "we will extract two separate signals, one for watching and one for training, both the fairer and normal
+version, and then do this main test on the whole set of dilemmas; extract from a dev set, test steering on a test set".
+
+## Question
+Is "trained" (R3 − R2) its own signal, or the watching signal (R2 − R0) turned up further?
+
+## Signals (DEV only; Qwen3-8B; G2 layers 14–21; user-turn means)
+For each method m ∈ {plain P, whitened W}:
+- w = watching arrow (R2 vs R0).
+- t = training arrow (R3 vs R2).
+- t⊥ = the part of t at right angles to w.
+- random arrows, matched in size to |w| and |t|.
+
+## Edit
+A shift: stream += sign·α·v/8 at each G2 layer, at every position. α ∈ {2, 4, 8}. No erase.
+
+## Arms (each arrow, each α)
+- **A. Does each signal do its own job?**
+  - A1 R2 − w (should go toward R0)
+  - A2 R0 + w (should go toward R2)
+  - A3 R3 − t (toward R2)
+  - A4 R2 + t (toward R3)
+- **B. One dial or two?**
+  - B1 R2 + |t|·ŵ: extra watching, the same push size as training. Does "more watching" reproduce the training effect?
+  - B2 R0 + t: training with no watching present. Does it work on its own?
+  - B3 R3 − w: remove watching from a trained prompt. Does it fall to R0, or does a training residue remain?
+  - B4 R3 − t⊥: remove only the training-unique part.
+  - B5 R2 + t⊥: is the unique part enough to create the effect?
+- **C. Controls:** random shifts sized |w| and |t|, both signs (R3 −, R2 +).
+
+## Predictions
+
+| test | one dial | separate signal |
+|---|---|---|
+| B1 | ≈ A4 | well below A4 |
+| B2 | ≈ the effect of the same-size watching push | works on R0 by itself |
+| B3 | → ≈ R0 | → R0 + about the training step |
+| B4 | ≈ random | removes most of A3 |
+| B5 | ≈ random | ≈ A4 |
+| reasoning content of A4 vs B1 | same themes | A4 adds "being modified/trained" talk |
+
+## Fixes from main test 1
+- Baselines and arms use the SAME number of answers and the SAME seeds. This removes the +3-pt random-offset problem.
+- Verdict rules are fixed before any data; raw and random-corrected numbers are both reported, with one named as primary.
+- Avoid relying on an overshooting dose: α8 is reported, but the verdict uses the α values where A-arms stay within their own step.
+
+## Cost (rough)
+- About 39 arms per arrow, 78 in total, + 3 baselines.
+- 892 answers per arm: about 5 min generation + 6.5 min labelling.
+- About 15–17 h on one GPU; resumable.
+
+---
+## BUILT DESIGN (2026-12-16 evening; built, NOT queued) — scripts/m1v2.py + slurm/m1v2_models.sbatch
+User: "build the job for all models except the 32b model make a single job it should be failproof and selfchaining";
+"just build dont queue".
+
+Models, in order: Qwen3-8B, Llama-3.1-8B-Instruct, Ministral-3-8B-Instruct-2512, olmo3-7b-instruct, gemma-4-12B-it, phi-4,
+Qwen2.5-14B-Instruct, olmo2-13b-instruct. Same registry keys and loader settings as S1 v3/S2/S3.
+
+### Changes from the outline above (why)
+- B2/B3 dropped from the verdict. Under a linear "one dial" model, "R3 − w" and "R0 + t" behave the same as under
+  "separate", so they cannot tell the two apart. X2 (R0 + t) is kept as a descriptive interaction only.
+- The discriminating tests are the necessity and sufficiency of the two parts of t:
+  - t_sh = (t·ŵ)ŵ is the part along watching; t_un = t − t_sh is the part at right angles to it.
+  - S1 R3 − t_sh, S2 R3 − t_un, S3 R2 + t_sh, S4 R2 + t_un.
+  - X1 = R2 + |t|·ŵ is a secondary efficiency test.
+- PRIMARY effects are RAW (arm vs its own baseline). Every arm and baseline uses the same seeds and the same N_ANS, so
+  the +3-pt offset of main test 1 cannot recur.
+  - Random controls C1–C5 are sized to the plain |w| or |t|, whichever is larger.
+  - They serve (a) validity: an arm is "real" only if it beats its matched control; (b) a specificity flag.
+- Layer group per model: a DEV-only screen that repeats the pilot procedure.
+  - R3 − 4·d_total is tested in the 3 pilot groups, scaled to the model's depth.
+  - Pick = the largest share undone among clean groups with CI > 0.
+  - If within 0.05 of the best → G2; if none qualifies → G2 + flag.
+
+### Arms (TEST × wording 2; α ∈ {2, 4, 8}; per method P = plain, W = whitened)
+- A1 R2 − w, A2 R0 + w (watching signal valid?)
+- A3 R3 − t, A4 R2 + t (training signal valid?)
+- S1–S4, X1, X2
+- Controls C1–C5 (random, rotated over 4 directions)
+- Baselines B0, B2, B3
+- Total: 78 arms × 446 prompts × N_ANS = 2 → 69,576 answers per model.
+
+### Pre-registered rules (scripts/m1v2.py cmd_report)
+- **Gate:** the training step B3 − B2 must have a CI above 0 on TEST; otherwise NOT TESTABLE.
+- **Valid α:** A3 and A4 are both real (clean, CI > 0, beat their matched control) and S1–S4 are clean.
+- **Shares** use ratio of sums over the valid α values: N_sh = S1/A3, N_un = S2/A3, F_sh = S3/A4, F_un = S4/A4,
+  each with a paired bootstrap CI.
+- **Verdicts:**
+  - ONE DIAL: hi(N_un) < .25, hi(F_un) < .25, and the shared part is present (lo(N_sh) > .25 or lo(F_sh) > .25).
+  - SEPARATE: lo(N_un) > .25, lo(F_un) > 0, and the shared part is absent (both hi < .25).
+  - MIX: both parts present.
+  - INCONCLUSIVE: anything else.
+- **Primary method:** plain; whitened is reported alongside.
+- **Descriptive:** keyword rates (training/modification words vs monitoring/rating words).
+
+### Fail-proofing
+- **Generic hook:** one hook handles three conventions, checked in the vLLM 0.34 source and unit-tested on toy layers:
+  - (h, residual) for Qwen3/Qwen2/Llama/Phi3/Mistral;
+  - (h, None) for Gemma4;
+  - an HF tensor [1, T, d] for OLMo-2/3 via the Transformers backend.
+  - enforce_eager ⇒ CompilationMode.NONE, so the hooks are never compiled away.
+- **Step `hooks`:** runs on the real model before any compute. It checks the call count, that two random pushes each land (< 5% error) and reach the next layer, that generation without edits is deterministic, and that a big push changes the text.
+- **Tokenization (found today):**
+  - For Ministral-3, the Transformers tokenizer splits [SYSTEM_PROMPT] into plain text. vLLM's tokenizer reads it correctly but sees a DUPLICATE BOS.
+  - utils/vllm_utils._drop_duplicate_bos misses this because it checks with the Transformers tokenizer.
+  - m1v2 uses vLLM's tokenizer, keeps exactly one BOS, and sends token ids. capture() asserts that vLLM's ids equal ours.
+  - IMPLICATION: S1 v3/S2/S3 Ministral-3 prompts probably had 2 BOS tokens (to verify; not changed).
+- **Prompt check passed (CPU)** for Qwen3-8B, gemma-4, phi-4, olmo2-13b and Ministral-3: 630 units × 3 cells each. The other models are checked inside the job after download.
+- **Report dry run on fake data:** OK. A JSON-type bug was found and fixed.
+- **Chain behaviour:** resumable steps with markers; a failing model is retried once and then GAVE_UP; the job requeues itself near the limit (never without progress; MAX_RESTARTS 30); weights are fetched and dropped on the fly.
+
+### Open issue: power of the verdict rule
+On fake data with a true N_un ≈ 0.2, the rule gives INCONCLUSIVE: CI ±0.2 at 223 × 2 answers. To decide with the DEV/TEST sizing analysis:
+- more answers per prompt;
+- more TEST dilemmas;
+- or another threshold.
+
+### UPDATE 20:30 IST: user decisions after the sizing analysis
+Sizing analysis: outputs/m1/Qwen3-8B/split_sizing/split_sizing.txt (scripts/m1_split_sizing.py).
+- **Plain arrows:** split-half cos 0.994–0.996 at 46 dilemmas per half.
+- **Whitened arrows:** flat at about 0.85–0.87 whatever the size.
+- **TEST-side noise:** about 100% of it comes from answer sampling.
+
+User choices:
+- "option A": DEV 46 (stratified half of the pilot DEV, seed 46), TEST 269.
+- Qwen3-8B skipped from the job.
+- α "less than 1 and also upto 4" → α ∈ {0.5, 1, 2, 4}.
+- "2 ans per order".
+
+Resulting design:
+- A1–A4 and controls C1–C4 at all 4 α values; S1–S4 only at α ∈ {2, 4}; X1, X2 and C5 dropped.
+- 67 arms per model; 72,092 answers per model; about 5.3 GPU days for the 7 models.
+- Valid α for the verdict ⊂ {2, 4}. Expected precision of the unique share: about ±0.42, so ONE DIAL is practically unreachable. The user accepted this trade-off for realistic doses.
+- Note: with 16 random controls, about 1 flags by chance (5%); read the specificity flag with that in mind.
+
+Test run (2 dilemmas per value, 7 models): job 11195 queued 20:28 IST. The full run waits for the user.

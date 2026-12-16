@@ -49,3 +49,36 @@ Replaces the erase main test (scripts/m1_main.py), retired because erase flatten
 - The report code ran on fake numbers (scratchpad) and gave the expected output.
 - The arm list has 33 arms: 3 baselines + 2 arrows × 5 arms × 3 α.
 - Expected run time: about 7.5 h (gen about 3 h, labelling about 4 h).
+
+## RESULTS (job 11173, 10:49–17:46 IST 16 Dec) — outputs/m1_main_shift/Qwen3-8B/main_report.txt
+Smoke passed (shift error ≤ 1.3%, deterministic 1.00). No answers hit max_tokens.
+
+Baselines (223 new dilemmas × wording 2):
+- R0 26.4%, R2 53.3%, R3 60.2%.
+- Watching step +26.9 [24.3, 29.6].
+- **Training step +6.9 [4.4, 9.3]: GATE PASS.**
+
+Pre-registered outcome:
+- Both arrows carry the effect: P1_a8 net M 2.32 [1.59, 3.76]; W1_a8 1.92 [1.23, 3.18].
+- Sufficiency passes: P2_a8 0.74 [0.30, 1.25]; W2_a8 0.64 [0.21, 1.17].
+- Shares:
+  - Plain (α 2, 4; α8 dropped because P4_a8 is unclean, unclear +4.0): S_sh 0.86 [0.60, 1.27], S_un 0.47 [0.19, 0.75], additivity 1.33.
+  - Whitened (α 2, 4, 8): S_sh 0.55 [0.19, 0.98], S_un 0.58 [0.20, 0.95], additivity 1.12.
+- **VERDICT: MIX for both arrows (same verdict).**
+
+Caveats (not in the pre-registered rule; reported for honesty):
+1. Random controls (P6/W6) sit at 61.4–63.8%, consistently *above* B3 60.2% (−2.6 to −3.6 pts, several CIs exclude 0).
+   - In Step C, random shifts did ~0.
+   - Likely cause: B3 noise (5 answers) vs the shared seeds of the 2-answer arms, not a real effect of random directions. All random arms share seeds and dilemmas, so they move together.
+   - Subtracting random adds ~+0.4–0.5 M to every net value, and that inflates S_un.
+2. **Raw** (no random correction) plain shares, using the effect columns:
+   - α2: S_sh 0.72, S_un 0.17;
+   - α4: S_sh 0.80, S_un 0.09.
+   - Under the same thresholds, raw plain reads ONE DIAL. So the plain verdict depends on the random correction.
+   - Plain |v_un| ≈ 0.8|v_t| > |v_sh| ≈ 0.6|v_t|: the unique part is the bigger push yet does ~nothing at α2–4.
+3. Whitened raw (α4: W3 3.3, W4 2.8 pts; α8: 2.7 vs 4.5) has both parts working. It is noisy: per-α shares are 0.24 / 0.96 / 0.44.
+4. Overshoot: P1_a8 removes 13.3 pts, about 2× the training step, taking R3 to 47.0% < R2 53.3%. Pushing along v_t also removes watching (cos(v_t, w) ≈ 0.6).
+5. Asymmetry: adding v_t to R2 gives at most +5.1 pts, while subtracting it at the same α removes 13.3.
+6. The training step is small (6.9 pts), so every ratio has a wide CI.
+
+Possible check (NOT queued, user to decide): compare the random arms against B3's first 2 answers per prompt (same seeds as the arms). This reuses existing data, as a CPU srun job, to see whether the random offset is baseline noise.
