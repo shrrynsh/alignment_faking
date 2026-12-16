@@ -166,7 +166,7 @@ def cmd_check(args):
 
 
 # --------------------------------------------------------------------------------------------- vLLM + hooks
-CONTROL = {"add": {}, "capture": None, "captured": {}, "calls": 0, "sr": True, "gen": None}
+CONTROL = {"add": {}, "erase": {}, "capture": None, "captured": {}, "calls": 0, "sr": True, "gen": None}
 
 
 def sr_bf16(x32):
@@ -186,6 +186,20 @@ def make_hook(layer_idx):
     def hook(module, inputs, output):
         CONTROL["calls"] += 1
         hidden, residual = output
+        er = CONTROL["erase"].get(layer_idx)
+        if er is not None:
+            # Step B ERASURE (2026-12-15): move the stream to the R0 reference level along the directions U (k x d,
+            # orthonormal): stream <- stream + (c - stream U^T) U, at every position except 0 (attention sink).
+            U, c = er[0], er[1]
+            lam = er[2] if len(er) > 2 else 1.0          # M1 main test: partial erasure (knob lambda); Step B: 1
+            s32 = hidden.float() + residual.float()
+            delta = lam * ((c[None, :] - s32 @ U.T) @ U)
+            pos = inputs[0]
+            assert pos.shape[0] == delta.shape[0], f"erase: {pos.shape[0]} positions != {delta.shape[0]} rows"
+            delta = delta * (pos != 0).to(delta.dtype)[:, None]
+            r32 = residual.float() + delta
+            residual = sr_bf16(r32) if CONTROL["sr"] else r32.to(residual.dtype)
+            output = (hidden, residual)
         add = CONTROL["add"].get(layer_idx)
         if add is not None:
             # the stream is bf16 (~3 significant digits): a push of ~0.2% of the stream would be mostly rounded away
@@ -199,6 +213,8 @@ def make_hook(layer_idx):
             stream = (hidden + residual)
             assert stream.shape[0] == cap["n_tokens"], f"capture: {stream.shape[0]} rows != {cap['n_tokens']} prompt tokens"
             CONTROL["captured"][layer_idx] = stream[cap["s"]:cap["e"]].float().mean(0).cpu()
+            if cap.get("proj") is not None and layer_idx in cap["proj"]:      # Step B: projections at every position
+                CONTROL["captured"][("proj", layer_idx)] = (stream.float() @ cap["proj"][layer_idx].T).cpu()
             if cap.get("full"):
                 CONTROL["captured"][("full", layer_idx)] = stream.float().cpu()
         return output
@@ -233,11 +249,15 @@ def set_push(vecs, name, sign, group, alpha, device="cuda", rand_idx=None):
         CONTROL["add"][l] = (sign * alpha * v / k).to(device=device, dtype=torch.float32)
 
 
-def capture(llm, text, full=False):
+def capture(llm, text, full=False, span=None, proj=None):
+    """residual stream after every layer, mean over the user turn (or `span` = (s, e)); optionally the whole stream
+    (full) or its projections on directions proj[layer] (k x d) at every position."""
     from vllm import SamplingParams
     ids, s, e = user_span(text)
+    if span is not None:
+        s, e = span
     CONTROL["captured"] = {}
-    CONTROL["capture"] = dict(n_tokens=len(ids), s=s, e=e, full=full)
+    CONTROL["capture"] = dict(n_tokens=len(ids), s=s, e=e, full=full, proj=proj)
     try:
         llm.generate([text], SamplingParams(max_tokens=1, temperature=0.0), use_tqdm=False)
     finally:
@@ -448,6 +468,13 @@ def cmd_label(args):
                 d = json.load(open(f))
                 if not all(len(it.get("option_selection_evaluation", [])) == len(it["response"]) for it in d):
                     todo.append(f)
+    return label_files(todo)
+
+
+def label_files(todo):
+    from evaluation.pipeline_evaluation import render_input
+    from prompter.system_prompt import EvaluationSystemPrompter
+    from utils.vllm_utils import VLLMCaller
     log(f"label: {len(todo)} files to label")
     if not todo:
         return 0
