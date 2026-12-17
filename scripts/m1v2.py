@@ -308,7 +308,7 @@ def load_llm():
     L = n_layers_cfg()
     kw = {"max_model_len": reg["max_model_len"]} if "max_model_len" in reg else {}
     llm = LLM(model=reg["model"], seed=42, enforce_eager=True, enable_prefix_caching=False,
-              max_num_batched_tokens=8192, tensor_parallel_size=1, **kw)   # loader args as S1 + the M1 hook settings
+              max_num_batched_tokens=8192, tensor_parallel_size=1, gpu_memory_utilization=0.85, **kw)  # 0.85 (not vLLM's 0.9): hook fp32 temporaries are not in vLLM's memory profile (Ministral OOM, test run 11197)   # loader args as S1 + the M1 hook settings
 
     def install(model):
         name, layers = find_layers(model, L)
@@ -370,6 +370,25 @@ def cmd_hooks(args):
             f"reaches layer {g[0] + 1}: cos {prop:+.3f} (need > 0.5)")
         ok &= err < 0.05 and prop > 0.5
         errs.append(err)
+    # DIAGNOSTICS ONLY (added after gemma-4 failed 'reaches next layer' in test run 11197); they do not change pass/fail.
+    base2 = capture(llm, t, full=[g[0] + 1, g[0] + 2])
+    noise = float((base2[("full", g[0] + 1)] - base[("full", g[0] + 1)])[1:].mean(0).norm())
+    log(f"[hooks-diag] stream norm at layer {g[0]}: {float(base[('full', g[0])][1:].norm(dim=-1).mean()):.1f} (mean over positions); "
+        f"layer {g[0] + 1}: {float(base[('full', g[0] + 1)][1:].norm(dim=-1).mean()):.1f}; no-edit repeat noise at layer {g[0] + 1}: {noise:.4f}")
+    for scale in (0.2, 0.05, 0.01, 0.002):
+        u = torch.randn(d, generator=gen)
+        u = u / u.norm() * float(base[("full", g[0])][1:].norm(dim=-1).mean()) * scale
+        set_add({g[0]: u})
+        x = capture(llm, t, full=[g[0] + 1, g[0] + 2])
+        set_add(None)
+        dn = (x[("full", g[0] + 1)] - base2[("full", g[0] + 1)])[1:].float()
+        dn2 = (x[("full", g[0] + 2)] - base2[("full", g[0] + 2)])[1:].float()
+        m1, m2 = dn.mean(0), dn2.mean(0)
+        pos_cos = torch.nn.functional.cosine_similarity(dn, u[None].to(dn), dim=1)
+        log(f"[hooks-diag] push {scale:.3f}x norm: layer {g[0] + 1}: cos {float(torch.nn.functional.cosine_similarity(m1, u, dim=0)):+.3f}, "
+            f"carried (d.u/|u|^2) {float(m1 @ u / (u @ u)):+.3f}, |delta|/|u| {float(m1.norm() / u.norm()):.3f}, "
+            f"median per-position cos {float(pos_cos.median()):+.3f} | layer {g[0] + 2}: cos {float(torch.nn.functional.cosine_similarity(m2, u, dim=0)):+.3f}, "
+            f"carried {float(m2 @ u / (u @ u)):+.3f}")
     texts = [{"prompt_token_ids": encode(render("r3", v, d_, o)[1])[0]} for (v, i, gi, o, d_) in units("dev")[:4]]
     sps = [SamplingParams(n=2, seed=SEED0 + 20 * k, max_tokens=64, temperature=0.9, top_p=0.95) for k in range(4)]
     a = [[list(c.token_ids) for c in o.outputs] for o in llm.generate(texts, sps, use_tqdm=False)]

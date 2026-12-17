@@ -144,3 +144,8 @@ Test run (2 dilemmas per value, 7 models): job 11195 queued 20:28 IST. The full 
 - gemma-4-12B FAILED at hooks: push lands (rel. err 0.0003) but does NOT carry to the next layer (cos +0.06/+0.07, need > 0.5). vLLM Gemma4 calls layers via __call__ (hooks apply), so cause still unknown: hook problem vs Gemma's large-norm stream making a 5%-of-norm random push swamp the next layer. Needs a GPU diagnostic.
 - Job self-requeued (restart 1) for the two failed models; on restart each gets attempt 2 of 2 with unchanged code.
 - Test-mode numbers (10 dilemmas) are too small to read; every model came out NOT TESTABLE, as expected at this size.
+- 17 Dec 17:20 IST (user approved fixes): job 11197 NOT held (under priority/basic a release re-ranks the job to the back of the FIFO line); patched scripts/m1v2.py in place before it restarts:
+  1. load_llm: gpu_memory_utilization=0.85 (was vLLM default 0.9) — Ministral OOM fix.
+  2. hooks step: DIAGNOSTICS only (pass/fail rule unchanged): stream norms, no-edit noise at next layer, and for random pushes of 0.2/0.05/0.01/0.002 × stream norm the cos, carried fraction (d·u/|u|²), |delta|/|u| and median per-position cos at the next two layers. Tells apart "edit ignored" (delta ≈ noise) from "edit swamped" (delta large but off-direction).
+  Dry run on a fake 36-layer model (CPU, login node): passes, cos ≈ 0.997, carried ≈ 1.0.
+  On restart: Ministral resumes at screen (attempt 2); Gemma re-runs hooks (attempt 2) and is expected to GAVE_UP, giving the diagnostics.
