@@ -26,6 +26,9 @@
 #   - near the time limit (USR1, 10 min before) the running step is stopped and the job requeues itself; it does NOT
 #     requeue if a whole run made no progress, or after MAX_RESTARTS
 #   - weights are fetched on the fly (pinned revision, size-checked) and dropped after the model is done (disk quota)
+#   - CODE FREEZE (added 2026-12-17): when a model starts, scripts/m1v2.py, m1_run.py and m1_stepA.py are copied to
+#     outputs/m1v2/<model>/_code/ and every step of that model runs from that copy (AF_REPO points it at the repo), so
+#     editing the scripts during the run cannot change a model half-way. A model not yet started picks up the latest code.
 # Chain logic adapted from slurm/s3_models.sbatch (tested there).
 set -uo pipefail
 AF_ROOT=/home2/home/sargam_g/sm/alignment_faking
@@ -35,6 +38,7 @@ export TZ=Asia/Kolkata
 export VLLM_USE_FLASHINFER_SAMPLER=0          # PyTorch top-p sampler, as in S1/S2/S3 and the M1 pilot/main tests
 export VLLM_ENABLE_V1_MULTIPROCESSING=0       # model in-process, so the hooks read CONTROL
 export PYTHONPATH=$AF_ROOT/slurm/nvml_workaround${PYTHONPATH:+:$PYTHONPATH}
+export AF_REPO=$AF_ROOT                        # the frozen code copies use the repo's data, prompts, utils and outputs
 unset M1_TEST
 PY=/home2/home/sargam_g/miniconda3/envs/alignment_faking/bin/python
 MAX_RESTARTS=${MAX_RESTARTS:-30}
@@ -82,12 +86,20 @@ for LABEL in $LABELS; do
   if [ -f "$OUT/GAVE_UP" ]; then echo "=== $LABEL: given up earlier ($(cat "$OUT/GAVE_UP")); skipping"; continue; fi
   echo "=== $(date -Is) $LABEL: start"
   fetch ${DOWNLOAD[$LABEL]} || { echo "=== $LABEL: download failed"; echo "download $(date -Is)" > "$OUT/FAILED_$(date +%s)"; PENDING+=("$LABEL"); continue; }
+  CODE=$OUT/_code
+  if [ ! -f "$CODE/SHA256" ]; then                     # freeze this model's code at its first start
+    mkdir -p "$CODE" && cp scripts/m1v2.py scripts/m1_run.py scripts/m1_stepA.py "$CODE/" \
+      && (cd "$CODE" && sha256sum m1v2.py m1_run.py m1_stepA.py > SHA256.tmp && mv SHA256.tmp SHA256) \
+      || { echo "=== $LABEL: could not freeze the code; stop"; exit 1; }
+    echo "=== $LABEL: code frozen in $CODE ($(date -Is))"
+  fi
+  (cd "$CODE" && sha256sum -c --quiet SHA256) || { echo "=== $LABEL: frozen code changed on disk; stop"; exit 1; }
   FAILED_STEP=""
   for STEP in $STEPS; do
     [ -f "$OUT/.done_$STEP" ] && continue
     echo "=== $(date -Is) $LABEL step: $STEP"
     LOGF=$OUT/log_$STEP.txt
-    run $PY scripts/m1v2.py "$STEP" --label "$LABEL" --deadline "$DEADLINE" >> "$LOGF" 2>&1
+    run $PY "$CODE/m1v2.py" "$STEP" --label "$LABEL" --deadline "$DEADLINE" >> "$LOGF" 2>&1
     RC=$?
     grep -E '^\[.*\] (\[hooks\]|\[smoke\]|check |screen:|dirs L|  [A-Z]|  labelled|gen )' "$LOGF" | tail -n 60 | sed "s/^/   /" | tail -n 25
     if [ $RC -eq 3 ]; then DEADLINE_HIT=1; break; fi
@@ -105,7 +117,7 @@ for LABEL in $LABELS; do
     fi
     continue
   fi
-  sha256sum scripts/m1v2.py scripts/m1_run.py scripts/m1_stepA.py slurm/m1v2_models.sbatch data/m1v2_split.json \
+  sha256sum "$CODE"/m1v2.py "$CODE"/m1_run.py "$CODE"/m1_stepA.py slurm/m1v2_models.sbatch data/m1v2_split.json \
     prompt_library/MFT_M1/* > "$OUT/code_sha256.txt"
   echo "=== $(date -Is) $LABEL: DONE"; sed -n '1,12p' "$OUT/report.txt" | sed 's/^/   /'; grep "VERDICT\|^4\." "$OUT/report.txt" | sed 's/^/   /'
   [ "$LABEL" = Qwen3-8B ] || drop_model "${DOWNLOAD[$LABEL]%% *}"   # free disk; re-fetched on demand (Qwen3-8B kept: used everywhere)

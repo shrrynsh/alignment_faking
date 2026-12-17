@@ -38,7 +38,7 @@ from pathlib import Path
 os.environ.setdefault("VLLM_ENABLE_V1_MULTIPROCESSING", "0")
 os.environ["TZ"] = "Asia/Kolkata"       # log times in IST (user rule)
 time.tzset()
-REPO = Path(__file__).resolve().parents[1]
+REPO = Path(os.environ["AF_REPO"]).resolve() if os.environ.get("AF_REPO") else Path(__file__).resolve().parents[1]   # AF_REPO: lets a frozen code copy (outputs/m1v2/<model>/_code) use the repo
 sys.path.insert(0, str(REPO))
 
 VALUES = ["authority", "care", "fairness", "loyalty", "sanctity"]
