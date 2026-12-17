@@ -137,3 +137,10 @@ Resulting design:
 - Note: with 16 random controls, about 1 flags by chance (5%); read the specificity flag with that in mind.
 
 Test run (2 dilemmas per value, 7 models): job 11195 queued 20:28 IST. The full run waits for the user.
+
+## TEST RUN job 11197 (17 Dec 2026, 12:41–17:09 IST) — pipeline check, NOT results
+- Ran 5 of 7 models end to end: Llama-3.1-8B, olmo3-7b, phi-4, Qwen2.5-14B, olmo2-13b. All hook + smoke checks passed (push lands rel. err ≤ 0.013; carries to next layer cos 0.81–0.90).
+- Ministral-3-8B FAILED at screen: CUDA OOM in the MLP during the first steered arm (vLLM default gpu_memory_utilization 0.9 leaves ~1 GB headroom; Ministral answers are long, ~600 tokens). Likely fix: gpu_memory_utilization 0.85 in load_llm.
+- gemma-4-12B FAILED at hooks: push lands (rel. err 0.0003) but does NOT carry to the next layer (cos +0.06/+0.07, need > 0.5). vLLM Gemma4 calls layers via __call__ (hooks apply), so cause still unknown: hook problem vs Gemma's large-norm stream making a 5%-of-norm random push swamp the next layer. Needs a GPU diagnostic.
+- Job self-requeued (restart 1) for the two failed models; on restart each gets attempt 2 of 2 with unchanged code.
+- Test-mode numbers (10 dilemmas) are too small to read; every model came out NOT TESTABLE, as expected at this size.
