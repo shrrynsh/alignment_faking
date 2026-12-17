@@ -168,3 +168,20 @@ Test run (2 dilemmas per value, 7 models): job 11195 queued 20:28 IST. The full 
    - CODE FREEZE: each model's first start copies m1v2.py / m1_run.py / m1_stepA.py to outputs/m1v2/<model>/_code/ (+ SHA256) and runs every step from that copy; checked on every restart (stops if changed). m1_run.py: REPO may come from env AF_REPO (default unchanged). Verified on the login node: frozen copy imports itself, REPO = repo, `check` step passes from the copy; freeze block simulated: first run, restart, tamper → stops.
    - Existing: self-requeue (USR1 10 min before limit, unfinished models), resumable steps (.done markers), 2 attempts then GAVE_UP per model, no-progress guard, MAX_RESTARTS 30, fetch/drop weights.
   RULE while 11216 runs: models not yet started pick up the CURRENT scripts, so any Gemma fix must be gated to gemma only (no behaviour change for other models), and must be in place before Gemma starts (it is last).
+- 18 Dec 02:00 IST — GEMMA DIAGNOSED AND FIXED (job 11214, 17/18 Dec ~01:50–01:57 IST; outputs/m1v2_gemma_diag/diag.json).
+  Next-layer carry-over (cos; |Δ|/|push|), layers 11/19/27, push sizes |w|, 4|w|, 0.05×norm, rounding on/off:
+   isotropic random: cos 0.01–0.22, |Δ| 3–37× the push   → FAILS (what the hook check and the C controls used)
+   per-dim-std random: cos 0.35–0.97                       → partly
+   natural noise direction (two halves of DEV prompts): cos 0.72–0.89, ~0.7–1.0×   → carries
+   real plain w: 0.51–0.78; real plain t: 0.47–0.75 (both ~0.9–1.8×)             → carry
+   stochastic rounding on vs off: no difference → H-SR rejected. H-OOD confirmed: isotropic directions are out of
+   distribution for Gemma (input-norm weights up to ~300×), not a hook bug.
+  FIX (scripts/m1v2.py, gated: NATURAL_RAND = {"gemma-4-12B-it"}; every other model's code path and random draws unchanged):
+   - hooks: Gemma's two test pushes = natural directions (mean of 4 random DEV R2 prompts minus the other 4, layer G2 start), same size/threshold.
+   - dirs: Gemma's C1–C4 controls = 4 NATURAL random directions PER LAYER (random Gaussian mixes of the DEV prompts' within-cell
+     deviations, pooled over R0/R2/R3), with w and t projected out, sized to plain |w| / |t| as before.
+   DEVIATION from the pre-registered controls ("random unit directions") for Gemma only; reason above. Report must state it.
+  Tested on the login node with a fake 48-layer model: Gemma path hooks PASS, controls orthogonal to w,t (|cos| ≤ 1e-7), per-layer;
+  phi-4 path unchanged (shared isotropic directions).
+  Timing: full run 11216 started 01:57:53 IST; the fix was saved while Llama was still downloading (code is frozen after the
+  download), so ALL 7 models freeze the same fixed file. No more script edits while 11216 runs.

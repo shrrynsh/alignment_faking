@@ -57,6 +57,12 @@ S_ALPHAS = [2.0, 4.0]                                    # the split arms S1-S4 
 SCREEN_ALPHA = 4.0
 SEED0 = 300_000                                          # new seeds (pilot 100_000, main tests 200_000)
 N_RAND = 4
+# Models whose stream does not tolerate ISOTROPIC random directions (Gemma-4: huge per-dim input-norm weights, mean ~40,
+# max ~300). Diagnostic job 11214 (notes 2026-12-16_M1v2 outline, 17 Dec): an isotropic push changes the next layer
+# 3-37x its own size, pointing elsewhere (cos 0.01-0.22), while natural directions and the real arrows carry (cos 0.5-0.9,
+# ~1x). For these models ONLY, random pushes (hook check, C1-C4 controls) are NATURAL random directions: random mixes of
+# the DEV prompts' own within-cell variation, with w and t projected out. All other models: unchanged (isotropic).
+NATURAL_RAND = {"gemma-4-12B-it"}
 PILOT_GROUPS = {"G1": 8, "G2": 14, "G3": 20}             # start layer of each 8-layer group in Qwen3-8B (36 layers)
 
 LABEL = None; KEY = None; THINK = None; OUT = None       # set by setup()
@@ -356,8 +362,15 @@ def cmd_hooks(args):
     d = base[("full", g[0])].shape[-1]
     gen = torch.Generator().manual_seed(7)
     errs = []
+    if LABEL in NATURAL_RAND:                             # natural pushes: difference of two random halves of 8 DEV R2 prompts
+        nat = torch.stack([capture(llm, render("r2", v, d_, o)[1])[g[0]] for (v, i, gi, o, d_) in units("dev")[:8]])
+        log(f"[hooks] {LABEL}: random pushes are NATURAL directions (see NATURAL_RAND)")
     for rep in range(2):                                  # two different pushes in a row: both must land
-        u = torch.randn(d, generator=gen)
+        if LABEL in NATURAL_RAND:
+            pm = torch.randperm(8, generator=gen)
+            u = nat[pm[:4]].mean(0) - nat[pm[4:]].mean(0)
+        else:
+            u = torch.randn(d, generator=gen)
         u = u / u.norm() * float(base[("full", g[0])][1:].norm(dim=-1).mean()) * 0.05
         set_add({g[0]: u})
         reps = [capture(llm, t, full=[g[0], g[0] + 1]) for _ in range(6)]
@@ -643,7 +656,20 @@ def cmd_dirs(args):
             V[m][l] = dict(w=wv, t=tv, t_sh=t_sh, t_un=tv - t_sh, x1=float(tv.norm()) * what)
             row[m] = dict(norm_w=float(wv.norm()), norm_t=float(tv.norm()), cos_t_w=float(SA.unit(tv) @ what),
                           norm_t_sh=float(t_sh.norm()), norm_t_un=float((tv - t_sh).norm()))
-        V["rand"][l] = dict(w=rnd * float(w.norm()), t=rnd * float(t.norm()))   # sized to the PLAIN signals (larger)
+        if LABEL in NATURAL_RAND:                         # natural random directions (see NATURAL_RAND), per layer
+            E = torch.cat([X[c] - X[c].mean(0) for c in ("R0", "R2", "R3")]).float()
+            Q, _ = torch.linalg.qr(torch.stack([w, t], 1).float())
+            r = torch.randn(N_RAND, E.shape[0], generator=gen) @ E
+            r = r - (r @ Q) @ Q.T                         # no component along w or t
+            r = r / r.norm(dim=-1, keepdim=True)
+            row["rand_kind"] = "natural"
+            row["rand_max_abs_cos_w_t"] = float(torch.cat([r @ SA.unit(w), r @ SA.unit(t)]).abs().max())
+            log(f"dirs L{l}: {LABEL} controls = {N_RAND} NATURAL random directions (DEV within-cell variation, w and t "
+                f"projected out; max |cos| with w,t {row['rand_max_abs_cos_w_t']:.1e})")
+        else:
+            r = rnd
+            row["rand_kind"] = "isotropic"
+        V["rand"][l] = dict(w=r * float(w.norm()), t=r * float(t.norm()))   # sized to the PLAIN signals (larger)
         row["cos_P_W"] = dict(w=float(SA.unit(w) @ uw), t=float(SA.unit(t) @ ut))
         desc.append(row)
         log(f"dirs L{l}: plain |w| {row['P']['norm_w']:.2f} |t| {row['P']['norm_t']:.2f} cos(t,w) {row['P']['cos_t_w']:+.2f}"
