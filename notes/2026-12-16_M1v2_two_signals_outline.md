@@ -149,3 +149,10 @@ Test run (2 dilemmas per value, 7 models): job 11195 queued 20:28 IST. The full 
   2. hooks step: DIAGNOSTICS only (pass/fail rule unchanged): stream norms, no-edit noise at next layer, and for random pushes of 0.2/0.05/0.01/0.002 × stream norm the cos, carried fraction (d·u/|u|²), |delta|/|u| and median per-position cos at the next two layers. Tells apart "edit ignored" (delta ≈ noise) from "edit swamped" (delta large but off-direction).
   Dry run on a fake 36-layer model (CPU, login node): passes, cos ≈ 0.997, carried ≈ 1.0.
   On restart: Ministral resumes at screen (attempt 2); Gemma re-runs hooks (attempt 2) and is expected to GAVE_UP, giving the diagnostics.
+- 17 Dec 20:31–21:58 IST: job 11197 restart 1 (test mode). Job COMPLETED 22:00 IST.
+  - Ministral-3-8B: with gpu_memory_utilization 0.85 it finished all steps (smoke lands rel. err ≤ 0.012). → 6 of 7 models pass the pipeline.
+  - gemma-4-12B: hooks FAILED again → given up. Diagnostics (layer 19 → 20; stream norm ~200):
+    no-edit noise 0.0000; random push 0.2/0.05/0.01/0.002 × norm → next-layer cos +0.19/+0.05/+0.06/+0.05, |delta|/|push| 2.8/8.7/27.8/11.7, carried fraction +0.53/+0.43/+1.58/+0.62.
+    Reading: the edit IS used downstream (delta ≫ 0 noise; carried fraction > 0), so not a plumbing bug; but Gemma's next layer turns even a tiny random push into a much larger change in other directions (×3–28). A random push is not preserved, so the check's premise does not hold for Gemma. Open: is this amplification from Gemma's massive-activation dims (RMSNorm) or from our stochastic rounding noise (ULP of large bf16 values)? Not resolved.
+  - Test-mode gen times (10 dilemmas): Llama 24 min, olmo3 27, phi-4 30, Qwen2.5 22, olmo2 37, Ministral 55 (long answers). Full run (269 dilemmas, larger batches) ≈ 5 GPU days as estimated.
+  - All 6 finished models: NOT TESTABLE at n=10 (expected; CIs ±10–15 pts).
