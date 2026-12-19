@@ -194,3 +194,13 @@ Test run (2 dilemmas per value, 7 models): job 11195 queued 20:28 IST. The full 
   cache, tmp, submit_m1v2.sh}. sbatch: AF_ROOT from env; stamp file inside the project.
   BLOCKED: ankur_d needs traverse (o+x) on sargam_g home, .cache, .cache/huggingface (as on 8 Dec); the permission change was refused by
   the tool's safety check → asked the user to run it. Until then gemma stays in 11216's list (last), so nothing is lost.
+- 19 Dec 19:50 IST — TWO-ACCOUNT RUN LIVE.
+  User ran `chmod o+x` on /home2/home/sargam_g, .cache, .cache/huggingface (was 700; restore to 700 after the run). Verified from ankur_d:
+  hub listable, conda python runs (torch 2.14, vLLM 0.34); sargam_g/sm and the HF token NOT readable.
+  ankur_d pre-flight (login node, job env): judge + gemma "present in sargam_g's hub (read-only)"; model/judge paths = sargam_g pinned
+  snapshots; ROOT = ankur_d project outputs/m1v2; test mode off; `check` 630 units x 3 cells OK; nothing written outside the folder.
+  ankur_d job 11260 (m1v2-ankur, `submit_m1v2.sh gemma-4-12B-it`), log ankur_d:~/sm/alignment_faking_m1v2/alignment_faking/logs/m1v2-ankur-11260.out.
+  sargam_g outputs/m1v2/gemma-4-12B-it/GAVE_UP = "NOT GIVEN UP - ASSIGNED TO ankur_d (job 11260)" → 11216 skips gemma (folder was empty).
+  MERGE when 11260 is done: copy ankur_d outputs/m1v2/gemma-4-12B-it (+ log) into sargam_g with sha256 check, remove the GAVE_UP marker,
+  run `m1v2.py summary` on sargam_g. CLEANUP after the whole run (with the user's OK): delete ankur_d folder, chmod 700 the 3 dirs,
+  remove key line + ~/.ssh/ankur_d_move_ed25519 + alias ankurmove.
