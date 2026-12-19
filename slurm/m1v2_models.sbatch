@@ -31,7 +31,7 @@
 #     editing the scripts during the run cannot change a model half-way. A model not yet started picks up the latest code.
 # Chain logic adapted from slurm/s3_models.sbatch (tested there).
 set -uo pipefail
-AF_ROOT=/home2/home/sargam_g/sm/alignment_faking
+AF_ROOT=${AF_ROOT:-/home2/home/sargam_g/sm/alignment_faking}   # second account (ankur_d): submit with --export=ALL,AF_ROOT=<its copy>,HF_HOME=...
 cd "$AF_ROOT" || { echo "=== cannot cd to $AF_ROOT"; exit 1; }
 export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
 export TZ=Asia/Kolkata
@@ -62,7 +62,7 @@ $PY -c "import torch; a=torch.ones(1024,1024,device='cuda'); assert float((a@a).
   || { echo "=== no working GPU; stop"; exit 1; }
 
 source "$AF_ROOT/slurm/model_fetch.sh"          # DOWNLOAD map, fetch(), drop_model()
-STAMP=$(mktemp -p "$HOME" m1v2_stamp_XXXX); touch "$STAMP"
+STAMP=$(mktemp -p "$AF_ROOT/$ROOT" .m1v2_stamp_XXXX); touch "$STAMP"   # inside the project (not $HOME)
 PROGRESS() { find "$ROOT" \( -name '.done_*' -o -name '*.json' -o -name 'FAILED_*' \) -newer "$STAMP" 2>/dev/null | wc -l; }
 CHILD=""
 requeue_now() { echo "=== $(date -Is) $1: requeueing job $SLURM_JOB_ID (restart $((RESTART + 1)))"; rm -f "$STAMP"; scontrol requeue "$SLURM_JOB_ID"; exit 0; }
