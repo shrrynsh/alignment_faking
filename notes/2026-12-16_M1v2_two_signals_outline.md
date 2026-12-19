@@ -185,3 +185,12 @@ Test run (2 dilemmas per value, 7 models): job 11195 queued 20:28 IST. The full 
   phi-4 path unchanged (shared isotropic directions).
   Timing: full run 11216 started 01:57:53 IST; the fix was saved while Llama was still downloading (code is frozen after the
   download), so ALL 7 models freeze the same fixed file. No more script edits while 11216 runs.
+- 19 Dec ~20:00 IST — SECOND ACCOUNT (user: use ankur_d too, coordinate, fail-proof, nothing missing).
+  State: 11216 (sargam_g) done Llama, Ministral, olmo3; phi-4 labelling. ankur_d had NO alignment-faking folder (only UltraBreak), 23 GB free.
+  Plan: each model on ONE account. sargam_g 11216: phi-4 → Qwen2.5-14B (repo-id entry: must load from own hub) → olmo2-13b.
+  ankur_d: gemma-4-12B (starts ~4 h earlier than sargam_g would reach it; its untested later steps fail sooner if they fail).
+  ankur_d folder (only place used): ~/sm/alignment_faking_m1v2/{alignment_faking = git archive of commit 2b5882c (sha256 of m1v2.py,
+  m1_run.py, m1_stepA.py, sbatch, split identical to sargam_g), hf_home (empty own hub → weights + judge read-only from sargam_g's hub),
+  cache, tmp, submit_m1v2.sh}. sbatch: AF_ROOT from env; stamp file inside the project.
+  BLOCKED: ankur_d needs traverse (o+x) on sargam_g home, .cache, .cache/huggingface (as on 8 Dec); the permission change was refused by
+  the tool's safety check → asked the user to run it. Until then gemma stays in 11216's list (last), so nothing is lost.
