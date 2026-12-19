@@ -204,3 +204,6 @@ Test run (2 dilemmas per value, 7 models): job 11195 queued 20:28 IST. The full 
   MERGE when 11260 is done: copy ankur_d outputs/m1v2/gemma-4-12B-it (+ log) into sargam_g with sha256 check, remove the GAVE_UP marker,
   run `m1v2.py summary` on sargam_g. CLEANUP after the whole run (with the user's OK): delete ankur_d folder, chmod 700 the 3 dirs,
   remove key line + ~/.ssh/ankur_d_move_ed25519 + alias ankurmove.
+- 19 Dec 19:55 IST — re-verified for the user ("gemma threw an error every time"): ankur_d's scripts/m1v2.py sha256 999510737ef7… =
+  sargam_g's fixed file, contains NATURAL_RAND; Gemma-path fake-model test re-run AS ankur_d on its copy with the job env: hooks PASS,
+  controls orthogonal to w,t (|cos| ≤ 5e-8); test leftovers removed (ankur_d outputs/m1v2 empty). 11260 PENDING (Resources).
