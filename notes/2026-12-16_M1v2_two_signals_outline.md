@@ -207,3 +207,11 @@ Test run (2 dilemmas per value, 7 models): job 11195 queued 20:28 IST. The full 
 - 19 Dec 19:55 IST — re-verified for the user ("gemma threw an error every time"): ankur_d's scripts/m1v2.py sha256 999510737ef7… =
   sargam_g's fixed file, contains NATURAL_RAND; Gemma-path fake-model test re-run AS ankur_d on its copy with the job env: hooks PASS,
   controls orthogonal to w,t (|cos| ≤ 5e-8); test leftovers removed (ankur_d outputs/m1v2 empty). 11260 PENDING (Resources).
+- 20 Dec 10:45 IST — progress. sargam_g 11216 (restart 2 at 02:30): phi-4 DONE 21:36 (19 Dec), Qwen2.5-14B DONE 06:10, olmo2-13b in gen
+  (α1 controls done 10:40). ankur_d 11260 (started 19 Dec 20:28): GEMMA PASSED hooks (natural pushes reach next layer cos +0.72/+0.76),
+  vectors, screen, dirs (natural controls), smoke (lands ≤ 0.016); gen done 08:24 (1076 answers per arm), now labelling.
+  Watcher false alarm 07:31: Slurm controller briefly unreachable ("Unable to resolve ub") → squeue empty → read as "jobs gone". Fixed
+  slurm/m1v2_watch_both.sh: lists the account's jobs (exit 0 when empty); any Slurm/ssh error = "still queued".
+  NOTE for the report: layer screen CI is NaN whenever the DEV gap R3−R0 is not clearly > 0 (ratio undefined) → pre-registered fallback
+  "default G2 + flag" used for Llama, Ministral, phi-4, Qwen2.5-14B, gemma (gemma DEV R0 78.8% R3 81.5%); olmo3 and olmo2 picked on data
+  (olmo3 G2 by "no group qualified" fallback too; olmo2 G1). The DEV split (46 dilemmas, 2 answers) is too small to choose layers reliably.
