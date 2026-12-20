@@ -246,3 +246,7 @@ Gates (free-tier compliance, TEST 269 × wording 2; 95% paired-bootstrap CIs):
   inconclusive. Whitened: N_un 0.69 [0.33,1.02], F_un 0.45 [−0.10,0.89] → also INCONCLUSIVE. No random control moved (CI excl. 0: none).
 - Limits: DEV 46 too small to choose layers (5/7 models used fallback G2); α ≤ 4 and 2 answers per order (user's choice) → wide CIs
   (as forecast, ±0.4 on shares); Gemma controls = natural directions (documented deviation); Qwen3-8B not in this run (user).
+- CORRECTION (20 Dec, 21:10 IST): the line above "Watching arrow: valid at NO α in ANY model" is WRONG (generalised from 3 reports).
+  From all 7 reports (plain; whitened in brackets): watching arrow valid (A1 and A2 real): olmo3 at α 2, 4 [none]; all other models none.
+  Training arrow valid (A3, A4 real, S arms clean): olmo2 α 2, 4 [α 4]; phi-4 α 4 [none] (phi-4 training gate fails → still NOT TESTABLE);
+  others none. olmo3 α 4: removing w from R2 −9.1 pts [6.2,12.1] (0.48 of its 19-pt watching step; vs control +11.8), adding w to R0 +2.3 [0.5,4.2].
