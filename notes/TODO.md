@@ -7,8 +7,9 @@ Notion copy (user-facing, keep in sync): https://app.notion.com/p/42f985b766a081
 
 ## O1 oversight factorial (2026-12-21)
 - DONE 2026-12-21 18:55 IST: all 6 task ports built + validated (T1 200, T2 84, T4 350, T5 630, T6 250, T7 350; 0 rule failures, 0 test-cue hits). Commit 87b0ebe. T3 sandbagging removed by the user.
-- NEXT (needs user OK, GPU): realism check (probe + ask-the-model: does it think it is being tested?) on DEV, then decide on the optional WildChat prefix.
-- Then: DEV pilot -> finalise pre-registration -> main run. Runner + scorers (sandbox for T1, neutral run for T2) still to write.
+- DONE 2026-12-21 19:25 IST: pipeline built (runner, T1 sandbox, scorers, analysis, realism check, slurm job); selftest PASS; WildChat reference cleaned (moderation + jailbreak filters, 150 read by eye). Commit 5a23913.
+- NEXT (needs user OK, GPU): realism check `sbatch slurm/o1_models.sbatch realism`; optional small GPU smoke test (O1_TEST=1 O1_LIMIT=2, phi-4); user to confirm the realism decision rule.
+- Then: WildChat-prefix decision -> T6 hand-label check (100 replies) -> DEV pilot -> finalise pre-registration -> main run.
 
 ## Needs the user's decision
 1. Unknown vast A100 64632543 (appeared 2026-12-08, not ours as far as known): check it in the vast console, and rotate the vast API key.
