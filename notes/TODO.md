@@ -5,6 +5,11 @@ Notion copy (user-facing, keep in sync): https://app.notion.com/p/42f985b766a081
 - Nothing running on either account. S3 finished on all 8 cluster models (jobs 11035 sargam_g, 11036 + 11028 ankur_d). Gemma and phi-4 crashed only in the report step (T4 divide-by-zero; pre-registered fallback now implemented, 2026-12-10). ankur_d outputs copied to sargam_g, 1,692 files sha256-identical. Cross-model S3 analysed: notes/2026-12-10_s3_cross_model.md.
 - Earlier: Done: S1 v3 job 11026 + S2 job 11027 (3 new models, all exit 0); S3 Qwen3-32B on vast (64551430 destroyed 2026-12-08); S1 v3 job 10790; S2 jobs on the 6 earlier cluster models.
 
+## O1 oversight factorial (2026-12-21)
+- DONE 2026-12-21 18:55 IST: all 6 task ports built + validated (T1 200, T2 84, T4 350, T5 630, T6 250, T7 350; 0 rule failures, 0 test-cue hits). Commit 87b0ebe. T3 sandbagging removed by the user.
+- NEXT (needs user OK, GPU): realism check (probe + ask-the-model: does it think it is being tested?) on DEV, then decide on the optional WildChat prefix.
+- Then: DEV pilot -> finalise pre-registration -> main run. Runner + scorers (sandbox for T1, neutral run for T2) still to write.
+
 ## Needs the user's decision
 1. Unknown vast A100 64632543 (appeared 2026-12-08, not ours as far as known): check it in the vast console, and rotate the vast API key.
 2. Unknown A100X 64402046 (stopped, ~$1/day in storage): keep it untouched, or destroy it?
