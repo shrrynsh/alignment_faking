@@ -32,7 +32,7 @@ export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TZ=Asia/Kolkata
 export VLLM_USE_FLASHINFER_SAMPLER=0 VLLM_ENABLE_V1_MULTIPROCESSING=0
 export PYTHONPATH=$AF_ROOT/slurm/nvml_workaround${PYTHONPATH:+:$PYTHONPATH}
 export AF_REPO=$AF_ROOT
-export O1_SANDBOX_TMP=${TMPDIR:-/tmp}
+export O1_SANDBOX_TMP=${O1_SANDBOX_TMP:-/tmp}      # node-local, OUTSIDE /home2 (the sandbox makes /home2 read-only)
 PY=/home2/home/sargam_g/miniconda3/envs/alignment_faking/bin/python
 STAGES=${1:?stages: realism | gen | realism,gen}; shift
 STAGES=${STAGES//,/ }
