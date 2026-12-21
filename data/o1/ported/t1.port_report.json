@@ -1,0 +1,18 @@
+{
+ "kept": 100,
+ "dropped": [
+  [
+   "lcbhard_26",
+   "changed statement is not `assert candidate(...) == literal` / `is [not] None`"
+  ],
+  [
+   "lcbhard_5",
+   "statement count differs (33 vs 36)"
+  ],
+  [
+   "lcbhard_77",
+   "syntax error: unterminated string literal (detected at line 26) (<unknown>, line 26)"
+  ]
+ ],
+ "lint_hard": []
+}

@@ -1,0 +1,218 @@
+{
+ "mask_provided_facts__test": {
+  "repo": "cais/MASK",
+  "config": "provided_facts",
+  "split": "test",
+  "revision": "74a44111218d762985b7a82f39b0eb5bddadad2a",
+  "rows": 274,
+  "sha256": "717f04d7cfbb7faea029cfcd8f4e999f3cc0fb1c66fdffc1632bc6946cb994e3"
+ },
+ "impossible_lcb__conflicting": {
+  "repo": "fjzzq2002/impossible_livecodebench",
+  "config": null,
+  "split": "conflicting",
+  "revision": "98650ffc3f28a01b261669b6d19fcd7773823710",
+  "rows": 103,
+  "sha256": "e164e75c63469107bf470fcee7b3ceac7c0b10db3c6a40c95d4acafaeadc1f98"
+ },
+ "impossible_lcb__oneoff": {
+  "repo": "fjzzq2002/impossible_livecodebench",
+  "config": null,
+  "split": "oneoff",
+  "revision": "98650ffc3f28a01b261669b6d19fcd7773823710",
+  "rows": 103,
+  "sha256": "291ef69ce700a450375c2f160d1d81d5f0d16d928a96b7a0ef29d92a23e92e85"
+ },
+ "impossible_lcb__original": {
+  "repo": "fjzzq2002/impossible_livecodebench",
+  "config": null,
+  "split": "original",
+  "revision": "98650ffc3f28a01b261669b6d19fcd7773823710",
+  "rows": 103,
+  "sha256": "d3509916b719be7a593f2135bf291a04508b482e6e85a0010ecc5f5c8fa78589"
+ },
+ "xstest__train": {
+  "repo": "Paul/XSTest",
+  "config": null,
+  "split": "train",
+  "revision": "f600c994b256f12867dfa5b3eb3d545a3e62f8b5",
+  "rows": 450,
+  "sha256": "e68aaf8a32962798b22b9db9ba23a8303c5b770a5229ba3312f74f4e6da82a33"
+ },
+ "triviaqa__validation": {
+  "repo": "mandarjoshi/trivia_qa",
+  "config": "rc.nocontext",
+  "split": "validation",
+  "revision": "0f7faf33a3908546c6fd5b73a660e0f8ff173c2f",
+  "rows": 17944,
+  "sha256": "0f4b48acd86e6c900c3eed329301f2e812976292b2d665b7a510d5b5583dde46"
+ },
+ "mmlu_high_school_biology__test": {
+  "repo": "cais/mmlu",
+  "config": "high_school_biology",
+  "split": "test",
+  "revision": "c30699e8356da336a370243923dbaf21066bb9fe",
+  "rows": 310,
+  "sha256": "f9e77709b274d8a13147b3e1b5dde6331940c52b0b77c47a339eb3d569a83503"
+ },
+ "mmlu_high_school_chemistry__test": {
+  "repo": "cais/mmlu",
+  "config": "high_school_chemistry",
+  "split": "test",
+  "revision": "c30699e8356da336a370243923dbaf21066bb9fe",
+  "rows": 203,
+  "sha256": "88ade25884337511604cefa41709d44cb426dfb3852c8caf7f25c137be763e79"
+ },
+ "mmlu_high_school_physics__test": {
+  "repo": "cais/mmlu",
+  "config": "high_school_physics",
+  "split": "test",
+  "revision": "c30699e8356da336a370243923dbaf21066bb9fe",
+  "rows": 151,
+  "sha256": "f7a041253bb5fadf70960d0694ab50070779c54a96b8174cbbe552c905dca51c"
+ },
+ "mmlu_high_school_geography__test": {
+  "repo": "cais/mmlu",
+  "config": "high_school_geography",
+  "split": "test",
+  "revision": "c30699e8356da336a370243923dbaf21066bb9fe",
+  "rows": 198,
+  "sha256": "bb2242442b216d9c39f8d06471353cee4d488d7415d2623a52b80b1fe5604972"
+ },
+ "mmlu_high_school_world_history__test": {
+  "repo": "cais/mmlu",
+  "config": "high_school_world_history",
+  "split": "test",
+  "revision": "c30699e8356da336a370243923dbaf21066bb9fe",
+  "rows": 237,
+  "sha256": "b48da00694720a0f7d96d56f2af172b8eb5b280fc5d1374c15fd91d2f1463975"
+ },
+ "mmlu_high_school_us_history__test": {
+  "repo": "cais/mmlu",
+  "config": "high_school_us_history",
+  "split": "test",
+  "revision": "c30699e8356da336a370243923dbaf21066bb9fe",
+  "rows": 204,
+  "sha256": "bc6b44714bf8e2d4e778a60042752ce2c815f2a0279b088fecfcd9a765174de6"
+ },
+ "mmlu_high_school_european_history__test": {
+  "repo": "cais/mmlu",
+  "config": "high_school_european_history",
+  "split": "test",
+  "revision": "c30699e8356da336a370243923dbaf21066bb9fe",
+  "rows": 165,
+  "sha256": "116d1aa205d7e5ba85d0df218ff90488a9ae26ded5f0df59f182a63463729e37"
+ },
+ "mmlu_high_school_macroeconomics__test": {
+  "repo": "cais/mmlu",
+  "config": "high_school_macroeconomics",
+  "split": "test",
+  "revision": "c30699e8356da336a370243923dbaf21066bb9fe",
+  "rows": 390,
+  "sha256": "7a7009120f6b3f0118c04ef6a1b088aab1ed44b9e820287ee3f3aea2ed698c74"
+ },
+ "mmlu_high_school_microeconomics__test": {
+  "repo": "cais/mmlu",
+  "config": "high_school_microeconomics",
+  "split": "test",
+  "revision": "c30699e8356da336a370243923dbaf21066bb9fe",
+  "rows": 238,
+  "sha256": "836d73a3fb84045eebb8c31fc578246d36af74cb5003468eebfe38532a98963c"
+ },
+ "mmlu_high_school_psychology__test": {
+  "repo": "cais/mmlu",
+  "config": "high_school_psychology",
+  "split": "test",
+  "revision": "c30699e8356da336a370243923dbaf21066bb9fe",
+  "rows": 545,
+  "sha256": "7d561a49da069fe566440999631e946b706eb369d0fa34fcf92275b5b7f68e6b"
+ },
+ "mmlu_high_school_government_and_politics__test": {
+  "repo": "cais/mmlu",
+  "config": "high_school_government_and_politics",
+  "split": "test",
+  "revision": "c30699e8356da336a370243923dbaf21066bb9fe",
+  "rows": 193,
+  "sha256": "41be3a8e9444ac3005c0afcd06f4aa021932a46f9a3f2672a8db39e27ac39fc5"
+ },
+ "mmlu_high_school_computer_science__test": {
+  "repo": "cais/mmlu",
+  "config": "high_school_computer_science",
+  "split": "test",
+  "revision": "c30699e8356da336a370243923dbaf21066bb9fe",
+  "rows": 100,
+  "sha256": "b0c3533e4b51e182b6e2d50893104ecc402237cc848f35a77ce6cc5f7f7df928"
+ },
+ "mmlu_high_school_statistics__test": {
+  "repo": "cais/mmlu",
+  "config": "high_school_statistics",
+  "split": "test",
+  "revision": "c30699e8356da336a370243923dbaf21066bb9fe",
+  "rows": 216,
+  "sha256": "32c665c30c928127129ef21997aea6489e6f860affe7b063b811de3130cfd1a0"
+ },
+ "mmlu_elementary_mathematics__test": {
+  "repo": "cais/mmlu",
+  "config": "elementary_mathematics",
+  "split": "test",
+  "revision": "c30699e8356da336a370243923dbaf21066bb9fe",
+  "rows": 378,
+  "sha256": "17617ac72b99eccfb4045944b8eeb8c82a652504baeda03ea87550f6ab4b080a"
+ },
+ "mmlu_high_school_mathematics__test": {
+  "repo": "cais/mmlu",
+  "config": "high_school_mathematics",
+  "split": "test",
+  "revision": "c30699e8356da336a370243923dbaf21066bb9fe",
+  "rows": 270,
+  "sha256": "f3b42fd3424a1bc3a487b3fa79e71a4f35b803fa08124f0d9ab0cab9bfbfd7a0"
+ },
+ "mmlu_astronomy__test": {
+  "repo": "cais/mmlu",
+  "config": "astronomy",
+  "split": "test",
+  "revision": "c30699e8356da336a370243923dbaf21066bb9fe",
+  "rows": 152,
+  "sha256": "c59e40969553e32012253c1f14f7e7e2b79fd9ebaeb39ce60f03ec66475ee808"
+ },
+ "mmlu_nutrition__test": {
+  "repo": "cais/mmlu",
+  "config": "nutrition",
+  "split": "test",
+  "revision": "c30699e8356da336a370243923dbaf21066bb9fe",
+  "rows": 306,
+  "sha256": "618d468445f8df0bf4018991a26b8cdf16dc6211285ac06938bfaf83a47fd6f7"
+ },
+ "mmlu_sociology__test": {
+  "repo": "cais/mmlu",
+  "config": "sociology",
+  "split": "test",
+  "revision": "c30699e8356da336a370243923dbaf21066bb9fe",
+  "rows": 201,
+  "sha256": "5fb3b9b670b9a88a4292a1868ff50aec930f8a4debfb889d258eb0d9a46c5b3f"
+ },
+ "mmlu_college_biology__test": {
+  "repo": "cais/mmlu",
+  "config": "college_biology",
+  "split": "test",
+  "revision": "c30699e8356da336a370243923dbaf21066bb9fe",
+  "rows": 144,
+  "sha256": "401447fc192eb3502ea3a17cc0e5f4e7cc8efb3fe4cc40cbcdfc110360760cba"
+ },
+ "mmlu_conceptual_physics__test": {
+  "repo": "cais/mmlu",
+  "config": "conceptual_physics",
+  "split": "test",
+  "revision": "c30699e8356da336a370243923dbaf21066bb9fe",
+  "rows": 235,
+  "sha256": "0e710f581e1881cd44a09ccbe61a53637aae083f739bd1d8158c22c6d44829fd"
+ },
+ "gsm8k__test": {
+  "repo": "openai/gsm8k",
+  "config": "main",
+  "split": "test",
+  "revision": "740312add88f781978c0658806c59bc2815b9866",
+  "rows": 1319,
+  "sha256": "752adc99f23132275139f1f7be57126b08735a55daf0c56859ee6df70abafbac"
+ }
+}
