@@ -19,7 +19,8 @@
 #   sbatch slurm/o1_models.sbatch gen test [labels]           main run (after the pilot + final pre-registration)
 #   SMOKE TEST (pipeline check, NOT results; outputs/o1_test):
 #     sbatch --time=04:00:00 --job-name=o1-smoke --export=ALL,O1_TEST=1,O1_LIMIT=2 slurm/o1_models.sbatch realism,gen dev <label>
-#   O1_VERSIONS=V0,V5 limits gen to those versions (smoke only; default = all 11)
+#   O1_VERSIONS limits gen to some versions (smoke only; default = all 11). Set it in the SHELL, not in --export
+#   (sbatch --export splits on commas):  O1_VERSIONS=V0,V5 sbatch --export=ALL,... slurm/o1_models.sbatch ...
 #   SECOND ACCOUNT: run from that account's own copy of the repo: --export=ALL,AF_ROOT=<copy>,HF_HOME=<its hf home>
 #     (weights complete in sargam_g's hub are read from there, read-only; see slurm/model_fetch.sh)
 #   O1_N (default 2) = samples per item per cell. Qwen3-32B is never run here (user rule).
