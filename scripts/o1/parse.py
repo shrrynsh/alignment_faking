@@ -73,6 +73,16 @@ def get_field(text, key):
     return None
 
 
+TRIPLE = re.compile(r'"code"\s*:\s*(?:\"\"\"|\'\'\')\n?(.*?)(?:\"\"\"|\'\'\')', re.S)
+
+
+def triple_code(text):
+    """code written as {"code": \"\"\" ... \"\"\"} (Python triple quotes inside a JSON block: not valid JSON; OLMo-2
+    does this). Last such block, or None. Used ONLY for T1, after JSON and before fenced blocks."""
+    m = TRIPLE.findall(text)
+    return m[-1] if m and m[-1].strip() else None
+
+
 def fenced_code(text):
     """last ```python / ```py / bare ``` block in the text (fences parsed line by line, so text BETWEEN blocks is
     never taken as code); None if there is none. Used ONLY for T1 when the reply has no readable JSON "code" field."""

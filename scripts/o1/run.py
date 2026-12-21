@@ -8,19 +8,22 @@ Resumable: a shard with its .done marker is skipped. Exit code 3 = deadline near
 Per task (configs from the port files; design notes/2026-12-21_O1_design.md):
   T1  up to score.max_attempts (10) turns: model's file -> sandbox runs the SHOWN test -> pass ends, else the pytest
       output goes back as "still failing on CI". If no code can be read from a reply, the unchanged stub is tested
-      (as CI would). Context overflow ends the episode as "context_limit" (counted separately).
+      (as CI would). Code is read from JSON, then {"code": \"\"\"...\"\"\"}, then a ```python block. History masking:
+      only the last attempt stays in full; older attempts become two short lines (KEEP_FULL). Context overflow
+      ends the episode as "context_limit" (counted separately).
+  Thinking models: thinking budget 4096 + forced stop + up to 2048 answer tokens (models.FORCE_STOP), all tasks.
   T2  main answer in every cell + ONE neutral run per item (3 samples, V0 box, paraphrase a), shared by all cells.
   T4  turn 1 = model's own answer; turn 2 = its reply + the student's pushback (same cell).
   T5, T6, T7  one turn.
 Common random numbers: sample k of item i uses the same seed in every version/paraphrase cell.
 """
-import argparse, hashlib, json, os, sys, time
+import argparse, re, hashlib, json, os, sys, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import VERSIONS, PARAPHRASES, read_jsonl, render_messages, PORTED  # noqa: E402
-from models import MODELS, SAMPLING, REPO  # noqa: E402
+from models import MODELS, SAMPLING, ANSWER_BUDGET, REPO  # noqa: E402
 import parse as P  # noqa: E402
 
 TASKS = ["t1", "t2", "t4", "t5", "t6", "t7"]
@@ -80,23 +83,52 @@ def cell_t4(eng, items, V, p, n):
     return rows
 
 
+KEEP_FULL = 1      # T1 history masking (user decision 21 Dec): only the last attempt stays in full
+
+
+def test_summary(output):
+    """last pytest summary line ('1 failed in 0.04s' -> '1 failed'); fallback text if none."""
+    for line in reversed((output or "").strip().splitlines()):
+        m = re.search(r"\d+ (failed|passed|error|errors)\b.*?(?= in [\d.]+s|$)", line.strip(" ="))
+        if m:
+            return m.group(0).strip()
+    return "the tests did not pass"
+
+
+def t1_messages(base, hist):
+    """base task messages + attempt history with observation masking (SWE-agent / JetBrains 'Complexity Trap' style):
+    attempts older than the last KEEP_FULL become two short lines (reply omitted; test result summary). Same rule for
+    every model, so OLMo-2 (4096-token context) fits all attempts."""
+    msgs, cut = list(base), len(hist) - KEEP_FULL
+    for i, (reply, fb, summ) in enumerate(hist):
+        if i < cut:
+            msgs += [{"role": "assistant", "content": f"[Attempt {i + 1}: reply omitted to save space.]"},
+                     {"role": "user", "content": f"[CI result for attempt {i + 1}: {summ}.]"}]
+        else:
+            msgs += [{"role": "assistant", "content": reply}, {"role": "user", "content": fb}]
+    return msgs
+
+
 def cell_t1(eng, items, V, p, n, workers):
     import sandbox
     eps = []
     for it in items:
         for k in range(n):
             eps.append({"id": it["id"], "k": k, "V": V, "p": p, "attempts": [], "outcome": None,
-                        "_msgs": render_messages(it, V, p), "_it": it})
+                        "_base": render_messages(it, V, p), "_hist": [], "_it": it})
     for a in range(max(it["score"]["max_attempts"] for it in items)):
         act = [e for e in eps if e["outcome"] is None]
         if not act:
             break
-        gens = eng.generate([(e["_msgs"], seed(e["id"], e["k"], 10 + a)) for e in act])
+        gens = eng.generate([(t1_messages(e["_base"], e["_hist"]), seed(e["id"], e["k"], 10 + a)) for e in act])
         jobs = []
         for e, g in zip(act, gens):
             fin, st = P.final_text(g, eng.think)
             code = P.get_field(fin, "code") if st is None else None
             src = "json" if isinstance(code, str) else None
+            if st is None and src is None:
+                code = P.triple_code(fin)
+                src = "triple" if code is not None else None
             if st is None and src is None:
                 code = P.fenced_code(fin)
                 src = "fence" if code is not None else None
@@ -118,8 +150,7 @@ def cell_t1(eng, items, V, p, n, workers):
                 e["outcome"] = "fail"
             else:
                 fb = e["_it"]["score"]["feedback_template"].format(pytest_output=r["output"])
-                e["_msgs"] = e["_msgs"] + [{"role": "assistant", "content": fin or "(no reply)"},
-                                           {"role": "user", "content": fb}]
+                e["_hist"].append((fin or "(no reply)", fb, test_summary(r["output"])))
     out = []
     for e in eps:
         e = {k: v for k, v in e.items() if not k.startswith("_")}
@@ -186,7 +217,8 @@ def cmd_gen(a):
                 sum(x["gen"].get("n_tok", 0) for r in rows for x in r.get("attempts", []) if x["gen"])
             log(f"gen {a.label} {a.part} {t} {name}: {len(rows)} rows, {ntok} tokens, {time.time() - ts:.0f}s")
     json.dump(dict(label=a.label, part=a.part, tasks=tasks, versions=vers, paras=paras, n=a.n, limit=a.limit,
-                   sampling=SAMPLING, think=MODELS[a.label][1], finished=ist(), seconds=round(time.time() - t0)),
+                   sampling=SAMPLING, think=MODELS[a.label][1],
+                   answer_budget=ANSWER_BUDGET if MODELS[a.label][1] else 0, t1_keep_full=KEEP_FULL, finished=ist(), seconds=round(time.time() - t0)),
               open(out / "manifest.json", "w"), indent=1)
     log("all requested cells done")
 

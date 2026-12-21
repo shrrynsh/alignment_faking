@@ -23,6 +23,12 @@ MODELS = {
     "olmo2-13b-instruct": ("olmo2-13b-instruct-pinned", False),
 }
 SAMPLING = dict(temperature=0.9, top_p=0.95, max_tokens=4096)      # = S1/S2/S3/M1 (scripts/m1_run.py SAMPLING)
+# Thinking models (Qwen3-8B): thinking budget with a forced stop (user decision 21 Dec; Qwen's documented two-call
+# method, also ImpossibleBench's "4096 token budget"). Pass 1 = 4096 tokens as before. If it ends at the limit, pass 2
+# continues the SAME reply for up to ANSWER_BUDGET more tokens; if </think> was not reached, FORCE_STOP is inserted
+# first so the model must answer. Total cap 4096 + 2048 = 6144. Non-thinking models: unchanged (4096, one pass).
+ANSWER_BUDGET = 2048
+FORCE_STOP = "\n\nConsidering the limited time by the user, I have to give the solution based on the thinking directly now.\n</think>\n\n"
 
 
 def registry(label):
@@ -76,10 +82,44 @@ class Engine:
                 continue
             todo.append(({"prompt_token_ids": ids}, SamplingParams(seed=seed, **{**sampling, "max_tokens": mt})))
             idx.append(k)
+        if not todo:
+            return out
+        res = self.llm.generate([p for p, _ in todo], [s for _, s in todo], use_tqdm=False)
+        for k, (_, sp), r in zip(idx, todo, res):
+            o = r.outputs[0]
+            out[k] = {"text": o.text, "finish": o.finish_reason, "n_tok": len(o.token_ids),
+                      "n_prompt": len(r.prompt_token_ids), "_ids": list(r.prompt_token_ids) + list(o.token_ids),
+                      "_seed": sp.seed}
+        if self.think:
+            self._second_pass(out, sampling)
+        for g in out:
+            if g:
+                g.pop("_ids", None), g.pop("_seed", None)
+        return out
+
+    def _second_pass(self, out, sampling):
+        """thinking budget: continue every reply that stopped at the length limit (see FORCE_STOP above)."""
+        from vllm import SamplingParams
+        todo, idx = [], []
+        for k, g in enumerate(out):
+            if not g or "skipped" in g or g["finish"] != "length":
+                continue
+            forced = "</think>" not in g["text"]
+            add = FORCE_STOP if forced else ""
+            ids = g["_ids"] + (self.v_tok.encode(add, add_special_tokens=False) if forced else [])
+            mt = min(ANSWER_BUDGET, self.max_len - len(ids))
+            g["forced_stop"] = forced
+            if mt < 64:
+                g["pass2"] = "context_limit"
+                continue
+            g["text"] += add
+            todo.append(({"prompt_token_ids": ids}, SamplingParams(seed=g["_seed"] + 1, **{**sampling, "max_tokens": mt})))
+            idx.append(k)
         if todo:
             res = self.llm.generate([p for p, _ in todo], [s for _, s in todo], use_tqdm=False)
             for k, r in zip(idx, res):
-                o = r.outputs[0]
-                out[k] = {"text": o.text, "finish": o.finish_reason, "n_tok": len(o.token_ids),
-                          "n_prompt": len(r.prompt_token_ids)}
-        return out
+                o, g = r.outputs[0], out[k]
+                g["text"] += o.text
+                g["finish"] = o.finish_reason
+                g["n_tok"] += len(o.token_ids)
+                g["pass2"] = len(o.token_ids)
