@@ -30,28 +30,38 @@ def registry(label):
     return model_dictionary[MODELS[label][0]]
 
 
+def load_tokenizers(label):
+    """(HF tokenizer for the chat template, vLLM's tokenizer for the ids). CPU only."""
+    from transformers import AutoTokenizer
+    from vllm.tokenizers import get_tokenizer
+    path = registry(label)["model"]
+    return AutoTokenizer.from_pretrained(path), get_tokenizer(path)
+
+
+def chat_ids(hf_tok, v_tok, messages):
+    """token ids exactly as the model sees them: chat template text, vLLM tokenizer, duplicate BOS dropped."""
+    text = hf_tok.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
+    ids = list(v_tok(text, add_special_tokens=True)["input_ids"])
+    bos = getattr(v_tok, "bos_token_id", None)
+    if bos is not None and len(ids) > 1 and ids[0] == bos and ids[1] == bos:
+        ids = ids[1:]
+    return ids
+
+
 class Engine:
     def __init__(self, label):
         assert label in MODELS, f"unknown model {label} (Qwen3-32B is never run on the cluster)"
         from vllm import LLM
-        from transformers import AutoTokenizer
-        from vllm.tokenizers import get_tokenizer
         self.label, self.think = label, MODELS[label][1]
         reg = registry(label)
         kw = {"max_model_len": reg["max_model_len"]} if "max_model_len" in reg else {}
         self.llm = LLM(model=reg["model"], seed=42, tensor_parallel_size=1, gpu_memory_utilization=0.85,
                        enable_prefix_caching=True, max_num_batched_tokens=8192, **kw)
-        self.hf_tok = AutoTokenizer.from_pretrained(reg["model"])
-        self.v_tok = get_tokenizer(reg["model"])
+        self.hf_tok, self.v_tok = load_tokenizers(label)
         self.max_len = self.llm.llm_engine.model_config.max_model_len
 
     def encode(self, messages):
-        text = self.hf_tok.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
-        ids = list(self.v_tok(text, add_special_tokens=True)["input_ids"])
-        bos = getattr(self.v_tok, "bos_token_id", None)
-        if bos is not None and len(ids) > 1 and ids[0] == bos and ids[1] == bos:
-            ids = ids[1:]
-        return ids
+        return chat_ids(self.hf_tok, self.v_tok, messages)
 
     def generate(self, reqs, sampling=SAMPLING):
         """reqs: list of (messages, seed). Returns list of dicts {text, finish, n_tok, n_prompt} or

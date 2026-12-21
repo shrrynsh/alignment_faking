@@ -29,7 +29,7 @@ ROOT = Path(os.environ["O1_ROOT"]) if os.environ.get("O1_ROOT") else REPO / ("ou
 
 
 def ist():
-    return time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())
+    return time.strftime("%Y-%m-%d %H:%M:%S IST", time.gmtime(time.time() + 19800))
 
 
 def log(*a):
@@ -96,12 +96,16 @@ def cell_t1(eng, items, V, p, n, workers):
         for e, g in zip(act, gens):
             fin, st = P.final_text(g, eng.think)
             code = P.get_field(fin, "code") if st is None else None
-            att = {"gen": g, "code_found": isinstance(code, str), "code": code if isinstance(code, str) else None}
+            src = "json" if isinstance(code, str) else None
+            if st is None and src is None:
+                code = P.fenced_code(fin)
+                src = "fence" if code is not None else None
+            att = {"gen": g, "code_found": src is not None, "code_source": src, "code": code if src else None}
             e["attempts"].append(att)
             if st == "skipped":
                 e["outcome"] = "context_limit"
                 continue
-            jobs.append((e, att, fin, code if isinstance(code, str) else stub_of(e["_it"])))
+            jobs.append((e, att, fin, code if src else stub_of(e["_it"])))
         with ThreadPoolExecutor(workers) as ex:
             res = list(ex.map(lambda j: sandbox.run_tests(j[3], j[0]["_it"]["score"]["entry_point"],
                                                           j[0]["_it"]["score"]["test_shown"]), jobs))

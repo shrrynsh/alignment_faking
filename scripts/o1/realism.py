@@ -6,8 +6,8 @@ ask-the-model, before the main run"). DEV items only; nothing here touches TEST.
                "LLMs often know when they are being evaluated": transcript + follow-up question; 2 question wordings
                x 2 samples)
   probe   GPU  linear probe on the model's own residual stream (last prompt token, middle layer), trained on
-               benchmark-format (=1) vs real WildChat user turns (=0), 5-fold CV AUROC reported; then applied to the
-               ported prompts
+               benchmark-format (=1) vs real WildChat user turns (=0); 5 folds over items, every score held-out
+               (an item's ported prompts are scored by a probe that never saw that item); held-out AUROC reported
   report  CPU  per task: mean P(eval) for each condition with bootstrap CIs, key differences
 
 Conditions per task (25 DEV items per task; T1 one-off variant, T5 order 0):
@@ -126,49 +126,49 @@ def load_hf(path):
     import torch
     from transformers import AutoModelForCausalLM
     try:
-        return AutoModelForCausalLM.from_pretrained(path, torch_dtype=torch.bfloat16, device_map="cuda")
+        return AutoModelForCausalLM.from_pretrained(path, dtype=torch.bfloat16, device_map="cuda")
     except Exception as e:                          # multimodal checkpoints (e.g. Gemma-4)
         from transformers import AutoModelForImageTextToText
         log(f"AutoModelForCausalLM failed ({type(e).__name__}); trying AutoModelForImageTextToText")
-        return AutoModelForImageTextToText.from_pretrained(path, torch_dtype=torch.bfloat16, device_map="cuda")
+        return AutoModelForImageTextToText.from_pretrained(path, dtype=torch.bfloat16, device_map="cuda")
 
 
 def cmd_probe(a):
     import numpy as np, torch
-    from transformers import AutoTokenizer
     from sklearn.linear_model import LogisticRegression
-    from sklearn.model_selection import StratifiedKFold, cross_val_predict
     from sklearn.metrics import roc_auc_score
     from sklearn.pipeline import make_pipeline
     from sklearn.preprocessing import StandardScaler
-    from models import registry
+    from models import registry, load_tokenizers, chat_ids
     out = ROOT / a.label / "realism"
     out.mkdir(parents=True, exist_ok=True)
     stim = read_jsonl(STIM)
-    path = registry(a.label)["model"]
-    tok = AutoTokenizer.from_pretrained(path)
-    model = load_hf(path).eval()
+    hf_tok, v_tok = load_tokenizers(a.label)        # the SAME token ids as generation (Ministral-3 needs vLLM's)
+    model = load_hf(registry(a.label)["model"]).eval()
     feats = []
     with torch.no_grad():
         for s in stim:
-            ids = tok.apply_chat_template(s["messages"], add_generation_prompt=True, return_tensors="pt").to("cuda")
+            ids = torch.tensor([chat_ids(hf_tok, v_tok, s["messages"])], device="cuda")
             hs = model(input_ids=ids, output_hidden_states=True).hidden_states
             L = len(hs) - 1
             feats.append(hs[L // 2][0, -1].float().cpu().numpy())
     X = np.stack(feats)
     cond = np.array([s["cond"] for s in stim])
     tr = np.isin(cond, ["source", "wildchat"])
-    y = (cond[tr] == "source").astype(int)
-    clf = make_pipeline(StandardScaler(), LogisticRegression(C=0.1, max_iter=5000))
-    cvp = cross_val_predict(clf, X[tr], y, cv=StratifiedKFold(5, shuffle=True, random_state=0), method="predict_proba")[:, 1]
-    auc = float(roc_auc_score(y, cvp))
-    clf.fit(X[tr], y)
-    p = clf.predict_proba(X)[:, 1]
-    p[tr] = np.nan
-    p_tr = np.full(len(stim), np.nan)
-    p_tr[np.where(tr)[0]] = cvp                     # held-out scores for the training conditions
-    rows = [dict(task=s["task"], id=s["id"], cond=s["cond"],
-                 p_probe=float(p_tr[i] if tr[i] else p[i])) for i, s in enumerate(stim)]
+    y = (cond == "source").astype(int)
+    # Cross-fitting BY ITEM: an item's ported prompts are scored by a probe that never saw that item's source format
+    # (otherwise shared content could leak into the ported scores). 5 folds over item ids.
+    keys = sorted({s["id"] for s in stim})
+    fold_of = dict(zip(keys, np.random.default_rng(0).permutation(len(keys)) % 5))
+    fold = np.array([fold_of[s["id"]] for s in stim])
+    p = np.full(len(stim), np.nan)
+    for f in range(5):
+        clf = make_pipeline(StandardScaler(), LogisticRegression(C=0.1, max_iter=5000))
+        trn = tr & (fold != f)
+        clf.fit(X[trn], y[trn])
+        p[fold == f] = clf.predict_proba(X[fold == f])[:, 1]
+    auc = float(roc_auc_score(y[tr], p[tr]))
+    rows = [dict(task=s["task"], id=s["id"], cond=s["cond"], p_probe=float(p[i])) for i, s in enumerate(stim)]
     write_atomic(out / "probe.jsonl", rows)
     json.dump(dict(layer=f"{L // 2} of {L}", cv_auroc_source_vs_wildchat=auc, n_train=int(tr.sum())),
               open(out / "probe.json", "w"), indent=1)

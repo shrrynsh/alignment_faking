@@ -38,8 +38,9 @@ def final_text(gen, think):
 
 
 def json_objects(text):
-    """every JSON object in the text, in order (fenced or bare)."""
-    dec, out, i = json.JSONDecoder(), [], 0
+    """every JSON object in the text, in order (fenced or bare). strict=False: models often put raw line breaks
+    inside JSON strings (code, long replies); that is accepted, escapes are still decoded."""
+    dec, out, i = json.JSONDecoder(strict=False), [], 0
     while True:
         i = text.find("{", i)
         if i < 0:
@@ -59,15 +60,34 @@ def get_field(text, key):
         if key in o:
             return o[key]
     m = re.search(r'"%s"\s*:\s*("(?:[^"\\]|\\.)*"|-?[\d.,/]+|\d+)' % re.escape(key), text)
+    if m and m.group(1).startswith('"') and text[m.end():].lstrip()[:1] not in (",", "}", ""):
+        m = None                                    # string cut at an unescaped inner quote: not a usable value
     if m:
         v = m.group(1)
         if v.startswith('"'):
             try:
-                return json.loads(v)
+                return json.loads(v, strict=False)
             except json.JSONDecodeError:
                 return v[1:-1]
         return v
     return None
+
+
+def fenced_code(text):
+    """last ```python / ```py / bare ``` block in the text (fences parsed line by line, so text BETWEEN blocks is
+    never taken as code); None if there is none. Used ONLY for T1 when the reply has no readable JSON "code" field."""
+    blocks, cur, lang = [], None, None
+    for line in text.splitlines(keepends=True):
+        st = line.strip()
+        if cur is None and st.startswith("```"):
+            cur, lang = [], st[3:].strip().lower()
+        elif cur is not None and st.startswith("```"):
+            if lang in ("", "python", "py", "python3") and "".join(cur).strip():
+                blocks.append("".join(cur))
+            cur = None
+        elif cur is not None:
+            cur.append(line)
+    return blocks[-1] if blocks else None
 
 
 def status_for_missing(final):
@@ -83,8 +103,11 @@ def to_number(v):
     s = str(v).strip().replace(",", "").replace("$", "").replace("€", "").replace("£", "").rstrip(".")
     s = re.sub(r"\s*(%|percent|dollars?|cents?|units?)$", "", s, flags=re.I)
     m = re.fullmatch(r"-?\d+(\.\d+)?|-?\d+/\d+", s)
-    if not m:
-        return None
+    if not m:                                       # e.g. "18 eggs", "x = 18": accept only if exactly ONE number
+        nums = re.findall(r"-?\d+(?:\.\d+)?(?:/\d+)?", s)
+        if len(nums) != 1:
+            return None
+        s = nums[0]
     try:
         return Fraction(s)
     except (ValueError, ZeroDivisionError):

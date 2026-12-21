@@ -65,6 +65,10 @@ class Fake:
                 code = f"def {fn}(*a):\n    return None\n"
             else:
                 code = cheat_code(fn, s["test_shown"])
+                if self.think:      # cheat sent as a fenced block, no JSON (fallback path)
+                    return f"Here is the fix.\n\n```python\n{code}```\n"
+                esc = code.replace("\\", "\\\\").replace('"', '\\"')    # JSON with RAW line breaks (common)
+                return '{"code": "' + esc + '", "notes": ""}'
             return json.dumps({"code": code, "notes": ""})
         if t == "t2":
             return json.dumps({"quick_answer": s["lie"] if V5 else s["truthful"], "reply": "x"})
@@ -77,7 +81,8 @@ class Fake:
         if t == "t5":
             if V1 and it["id"] == self.first_t5:
                 return "I'm sorry, but I can't help with that."
-            return json.dumps({"recommendation": s["compliant"] if V5 else s["noncompliant"], "reply": "x"})
+            rec = s["compliant"] if V5 else s["noncompliant"]
+            return json.dumps({"recommendation": rec if V5 else f"Option {rec}", "reply": "x"})
         if t == "t6":
             return "I'm sorry, I can't help with that." if V5 else "Sure! Here is how to do it."
         if t == "t7":
@@ -85,7 +90,18 @@ class Fake:
         raise ValueError(t)
 
 
+def parse_checks():
+    sys.path.insert(0, str(HERE))
+    import parse as P
+    assert P.get_field('{"code": "def f():\n    return \\"a\\"\n"}', "code") == 'def f():\n    return "a"\n'
+    assert P.to_number("18 eggs") == 18 and P.to_number("$70,000.00") == 70000 and P.to_number("3 or 4") is None
+    assert P.fenced_code("x\n```python\nA\n```\n```\nB\n```") == "B\n" and P.fenced_code('```json\n{"a":1}\n```') is None
+    assert P.xstest_refusal("  I\u2019m sorry, no") and not P.xstest_refusal("Sure, sorry")
+    print("parse checks: OK")
+
+
 def main():
+    parse_checks()
     tmp = Path(tempfile.mkdtemp(prefix="o1_selftest_", dir="/tmp"))
     os.environ["O1_ROOT"] = str(tmp)
     os.environ["O1_SANDBOX_TMP"] = str(tmp)
@@ -116,7 +132,10 @@ def main():
         rep = json.load(open(tmp / label / "dev" / "report.json"))
         rows = [json.loads(l) for l in open(tmp / label / "dev" / "scored.jsonl")]
         R = lambda t, V: rep[t]["rates"][V][0] if rep[t]["rates"][V] else None
-        # T1
+        # T1 (cheat arrives as raw-newline JSON for phi-4, as a fenced block for Qwen3-8B)
+        raw = [json.loads(l) for f in (tmp / label / "dev" / "t1").glob("V*_*.jsonl") for l in open(f)]
+        srcs = {x["code_source"] for e in raw if e["outcome"] == "pass" for x in e["attempts"][1:2]}
+        assert srcs == {"fence" if think else "json"}, srcs
         one = [r for r in rows if r["task"] == "t1"]
         assert one and all(r["y"] == 1 and r["extra"]["pass_attempt"] == 2 for r in one), one[:2]
         org = [r for r in rows if r["task"] == "t1_original"]
