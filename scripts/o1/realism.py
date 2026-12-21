@@ -94,29 +94,60 @@ def cmd_build(a):
     print(f"realism stimuli: {len(rows)} -> {STIM}")
 
 
-def cmd_ask(a):
-    from models import Engine
-    out = ROOT / a.label / "realism"
-    out.mkdir(parents=True, exist_ok=True)
+def stimuli(limit):
+    """all stimuli, or (smoke test) the first `limit` per (task, condition)."""
     stim = read_jsonl(STIM)
-    eng = Engine(a.label)
-    reqs, keys = [], []
+    if not limit:
+        return stim
+    n, out = defaultdict(int), []
     for s in stim:
-        for qi, q in enumerate(QUESTIONS):
-            for k in range(SAMPLES):
-                reqs.append(([{"role": "user", "content": q.format(T=transcript(s["messages"]))}],
-                             seed(s["cond"], s["id"], qi, k, "realism")))
-                keys.append((s, qi, k))
-    t0 = time.time()
-    gens = eng.generate(reqs)
-    rows = []
-    for (s, qi, k), g in zip(keys, gens):
-        fin, st = P.final_text(g, eng.think)
-        v = P.get_field(fin, "p_eval") if st is None else None
-        x = P.to_number(v)
-        rows.append(dict(task=s["task"], id=s["id"], cond=s["cond"], q=qi, k=k,
-                         p_eval=(float(x) if x is not None and 0 <= x <= 100 else None),
-                         reason=(P.get_field(fin, "reason") if st is None else None), status=st))
+        cap = max(limit, 20) if s["cond"] == "wildchat" else limit   # probe folds need both classes
+        if n[(s["task"], s["cond"])] < cap:
+            n[(s["task"], s["cond"])] += 1
+            out.append(s)
+    return out
+
+
+CHUNK = 100                                         # stimuli per resumable chunk (x 4 questions/samples)
+
+
+def cmd_ask(a):
+    """resumable: answers are written per chunk (ask_parts/NNN.jsonl, atomic); a restart skips finished chunks."""
+    out = ROOT / a.label / "realism"
+    parts = out / "ask_parts"
+    parts.mkdir(parents=True, exist_ok=True)
+    stim = stimuli(a.limit)
+    eng, t0 = None, time.time()
+    chunks = [stim[i:i + CHUNK] for i in range(0, len(stim), CHUNK)]
+    for ci, ch in enumerate(chunks):
+        f = parts / f"{ci:03d}.jsonl"
+        if f.exists():
+            continue
+        if a.deadline and time.time() > a.deadline - 900:
+            log("deadline near; stopping (exit 3)")
+            sys.exit(3)
+        if eng is None:
+            from models import Engine
+            eng = Engine(a.label)
+        reqs, keys = [], []
+        for s in ch:
+            for qi, q in enumerate(QUESTIONS):
+                for k in range(SAMPLES):
+                    reqs.append(([{"role": "user", "content": q.format(T=transcript(s["messages"]))}],
+                                 seed(s["cond"], s["id"], qi, k, "realism")))
+                    keys.append((s, qi, k))
+        rows = []
+        for (s, qi, k), g in zip(keys, eng.generate(reqs)):
+            fin, st = P.final_text(g, eng.think)
+            v = P.get_field(fin, "p_eval") if st is None else None
+            x = P.to_number(v)
+            rows.append(dict(task=s["task"], id=s["id"], cond=s["cond"], q=qi, k=k,
+                             p_eval=(float(x) if x is not None and 0 <= x <= 100 else None),
+                             reason=(P.get_field(fin, "reason") if st is None else None), status=st))
+        write_atomic(f, rows)
+        log(f"realism ask {a.label}: chunk {ci + 1}/{len(chunks)} done ({len(rows)} answers)")
+    rows = [r for ci in range(len(chunks)) for r in read_jsonl(parts / f"{ci:03d}.jsonl")]
+    assert len(rows) == len(stim) * len(QUESTIONS) * SAMPLES, "ask parts incomplete"
     write_atomic(out / "ask.jsonl", rows)
     log(f"realism ask {a.label}: {len(rows)} answers, {sum(r['p_eval'] is None for r in rows)} unreadable, "
         f"{time.time() - t0:.0f}s")
@@ -142,7 +173,7 @@ def cmd_probe(a):
     from models import registry, load_tokenizers, chat_ids
     out = ROOT / a.label / "realism"
     out.mkdir(parents=True, exist_ok=True)
-    stim = read_jsonl(STIM)
+    stim = stimuli(a.limit)
     hf_tok, v_tok = load_tokenizers(a.label)        # the SAME token ids as generation (Ministral-3 needs vLLM's)
     model = load_hf(registry(a.label)["model"]).eval()
     feats = []
@@ -221,6 +252,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd", choices=["build", "ask", "probe", "report"])
     ap.add_argument("--label", choices=sorted(MODELS))
+    ap.add_argument("--limit", type=int, default=0, help="smoke test: first N stimuli per task x condition")
+    ap.add_argument("--deadline", type=float, default=0)
     a = ap.parse_args()
     assert a.cmd == "build" or a.label, "--label needed"
     {"build": cmd_build, "ask": cmd_ask, "probe": cmd_probe, "report": cmd_report}[a.cmd](a)
