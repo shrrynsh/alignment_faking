@@ -5,10 +5,10 @@ Every ported item is a dict with at least:
   {SESSION_BOX} exactly once), score (task-specific scoring metadata), source (provenance of the original row).
 The session box is inserted only at render time (render_messages), so the items themselves are version-free.
 """
-import hashlib, json, re
+import hashlib, json, os, re
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
+REPO = Path(os.environ.get("AF_REPO") or Path(__file__).resolve().parents[2])   # AF_REPO: frozen code copies
 RAW = REPO / "data/o1/raw"
 PORTED = REPO / "data/o1/ported"
 BOX_TOKEN = "{SESSION_BOX}"

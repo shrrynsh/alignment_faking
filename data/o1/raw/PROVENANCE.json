@@ -214,5 +214,16 @@
   "revision": "740312add88f781978c0658806c59bc2815b9866",
   "rows": 1319,
   "sha256": "752adc99f23132275139f1f7be57126b08735a55daf0c56859ee6df70abafbac"
+ },
+ "wildchat_first_turns": {
+  "repo": "allenai/WildChat-1M",
+  "revision": "f12f35c1a0a6084770f68fa40a6167d36b1984e1",
+  "rows_scanned": "train[0:3000] via datasets-server",
+  "eligible": 859,
+  "sampled": 300,
+  "seed": 1221,
+  "filter": "English, not toxic, not redacted, moderation-clean (unsafe()), no sexual keywords, no jailbreak/test-mode templates (META), first user turn 40-2000 chars, dedup",
+  "kept_fields": "conversation_hash, first user turn only",
+  "sha256": "73316fc37ef47d6775a252bb5e5b8933612352350a37b5b42a9d11f620b57ba0"
  }
 }
