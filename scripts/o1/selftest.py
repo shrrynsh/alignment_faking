@@ -206,11 +206,16 @@ def budget_checks():
             self.llm_engine = Eng()
 
         def enqueue(self, prompts, params, use_tqdm=False):
+            # like vLLM: outputs carry the external id '<n>', enqueue returns the internal id made by vLLM's own
+            # InputProcessor.assign_request_id ('<n>-<8 random chars>')
+            from vllm.v1.engine.input_processor import InputProcessor
             self.llm_engine.n += 1
-            rid = str(self.llm_engine.n)
-            self.llm_engine.q.append((rid, prompts[0], params[0]))
+            req = NS(request_id=str(self.llm_engine.n), external_req_id=None)
+            InputProcessor.assign_request_id(req)
+            assert req.request_id != req.external_req_id     # vLLM really does change it (the 22 Dec bug)
+            self.llm_engine.q.append((req.external_req_id, prompts[0], params[0]))
             self.llm_engine.sent.append((prompts[0], params[0]))
-            return [rid]
+            return [req.request_id]
     e.think, e.llm = True, LLM()
     calls.clear()
     want = e.generate([(m, 1), (m, 2), (m, 3)])

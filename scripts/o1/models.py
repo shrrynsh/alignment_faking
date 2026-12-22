@@ -158,8 +158,17 @@ class Stream:
         self.live, self.ready = {}, []          # vLLM request id -> (key, gen dict or None while in pass 1, params)
         assert not eng.llm.llm_engine.has_unfinished_requests(), "engine must be idle when a Stream starts"
 
+    @staticmethod
+    def external_id(rid):
+        """LLM.enqueue returns vLLM's INTERNAL id '<counter>-<8 random chars>' (InputProcessor.assign_request_id),
+        but finished RequestOutputs carry the EXTERNAL id '<counter>'. The counter has no '-', so this is exact."""
+        ext = rid.split("-", 1)[0]
+        assert ext.isdigit(), f"unexpected vLLM request id {rid!r}"
+        return ext
+
     def _enqueue(self, prompt, sp, key, g):
-        rid = self.eng.llm.enqueue([prompt], [sp], use_tqdm=False)[0]
+        rid = self.external_id(self.eng.llm.enqueue([prompt], [sp], use_tqdm=False)[0])
+        assert rid not in self.live, f"duplicate vLLM request id {rid}"
         self.live[rid] = (key, g, sp)
 
     def submit(self, key, msgs, seed):
@@ -179,6 +188,8 @@ class Stream:
         for r in self.eng.llm.llm_engine.step():
             if not r.finished:
                 continue
+            if r.request_id not in self.live:
+                raise RuntimeError(f"vLLM returned an unknown request id {r.request_id!r}; live: {list(self.live)[:5]}")
             key, g, sp = self.live.pop(r.request_id)
             if g is None:                                   # pass 1 finished
                 g = self.eng._from_pass1(r, sp)
