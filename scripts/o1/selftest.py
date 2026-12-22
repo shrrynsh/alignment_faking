@@ -239,11 +239,15 @@ def budget_checks():
 
 
 def shard_checks(tmp, run, models):
-    """split by item between two 'accounts' (shards 0+2/3 and 1/3), merge, compare with one unsplit run."""
+    """The 22 Dec situation, scripted: some cells were finished by an unsharded job, the rest is split by item between
+    two 'accounts' (shards 0+2/3 and 1/3). seed_shards gives each shard its slice of the finished cells, the shard jobs
+    skip those and make the rest, merge_shards rebuilds everything; the result must equal ONE unsharded run."""
+    import shutil
     import merge_shards as MS
+    import seed_shards as SS
     root = tmp / "shardtest"
     old_root, old_read = run.ROOT, run.read_jsonl
-    run.ROOT = MS.ROOT = root
+    run.ROOT = MS.ROOT = SS.ROOT = root
     fake = Fake(False)
     models.Engine = lambda _l, f=fake: f
 
@@ -252,42 +256,69 @@ def shard_checks(tmp, run, models):
         if p.stem == "t1":
             dev = [r for r in dev if r["source"]["task_id"] == dev[0]["source"]["task_id"]]
         return dev[:5]
-    run.read_jsonl = MS.read_jsonl = rd
+    run.read_jsonl = MS.read_jsonl = SS.read_jsonl = rd
     base = dict(label="phi-4", part="dev", tasks="t1,t2,t4,t5,t6,t7", versions="V0,V5", paras="a", n=2, limit=0,
                 workers=8, deadline=0, t1_versions="")
-    for sh in ["", "0+2/3", "1/3"]:
-        run.cmd_gen(type("A", (), {**base, "shard": sh}))
     lab = root / "phi-4"
+    run.cmd_gen(type("A", (), {**base, "shard": ""}))          # reference: everything in one unsharded run
     (lab / "dev").rename(lab / "ref")
+    for t in run.TASKS:                                         # "finished before the split": the V0_a cells only
+        (lab / "dev" / t).mkdir(parents=True)
+        shutil.copy(lab / "ref" / t / "V0_a.jsonl", lab / "dev" / t / "V0_a.jsonl")
+        (lab / "dev" / t / ".done_V0_a").touch()
+    sys.argv = ["seed", "--label", "phi-4", "--part", "dev", "--shards", "0+2/3", "1/3"]
+    for again in (False, True):                                 # second seeding must find everything identical
+        try:
+            SS.main()
+        except SystemExit as e:
+            assert e.code == 0, e.code
+    sh = [lab / "dev__shard0+2of3", lab / "dev__shard1of3"]
+    seeded = {f: f.read_bytes() for d in sh for f in d.glob("*/V0_a.jsonl")}
+    assert len(seeded) == 12, len(seeded)
+    fake.requests = []
+    for spec in ("0+2/3", "1/3"):
+        run.cmd_gen(type("A", (), {**base, "shard": spec}))
+    assert fake.requests and all(V != "V0" for _, _, V, _, _, _ in fake.requests), "a seeded cell was redone"
+    assert all(f.read_bytes() == b for f, b in seeded.items()), "a seeded cell was changed by the shard job"
     norm = lambda t: re.sub(r"0x[0-9a-f]+", "0x?", re.sub(r" in [\d.]+s\b", " in Xs", t))
-    for again in (False, True):                     # second merge must find everything identical
-        sys.argv = ["merge", "--label", "phi-4", "--part", "dev", "--shards",
-                    str(lab / "dev__shard0+2of3"), str(lab / "dev__shard1of3")]
+    for again in (False, True):                                 # second merge must find everything identical
+        sys.argv = ["merge", "--label", "phi-4", "--part", "dev", "--shards", str(sh[0]), str(sh[1])]
         try:
             MS.main()
         except SystemExit as e:
             assert e.code == 0, e.code
     refs = sorted((lab / "ref").glob("*/*.jsonl"))
-    assert len(refs) == 6 * 2 + 1, len(refs)        # 6 tasks x 2 cells + T2 neutral
+    assert len(refs) == 6 * 2 + 1, len(refs)                    # 6 tasks x 2 cells + T2 neutral
     for f in refs:
         g = lab / "dev" / f.parent.name / f.name
-        assert norm(g.read_text()) == norm(f.read_text()), f"merged {g} differs from the unsplit run"
+        assert norm(g.read_text()) == norm(f.read_text()), f"merged {g} differs from the unsharded run"
         assert (g.parent / f".done_{f.stem}").exists()
     log = [json.loads(l) for l in open(lab / "dev" / "merge_log.jsonl")]
-    assert log[0]["merged"] == 13 and log[1]["merged"] == 0 and log[1]["unchanged"] == 13 and not log[1]["errors"]
+    assert (log[0]["merged"], log[0]["unchanged"]) == (7, 6) and not log[0]["errors"], log[0]   # V0_a: rebuilt == original
+    assert (log[1]["merged"], log[1]["unchanged"]) == (0, 13) and not log[1]["errors"], log[1]
     # a broken shard is refused: drop one row from a shard cell, merge into a fresh target -> error, nothing written
     (lab / "dev").rename(lab / "dev_ok")
-    f = lab / "dev__shard1of3" / "t7" / "V0_a.jsonl"
+    f = sh[1] / "t7" / "V5_a.jsonl"
     f.write_text("".join(f.read_text().splitlines(keepends=True)[1:]))
-    sys.argv[-2:] = [str(lab / "dev__shard0+2of3"), str(lab / "dev__shard1of3")]
     try:
         MS.main()
         raise AssertionError("merge accepted a shard with a missing row")
     except SystemExit as e:
         assert e.code == 1
-    assert not (lab / "dev" / "t7" / ".done_V0_a").exists()
+    assert not (lab / "dev" / "t7" / ".done_V5_a").exists()
+    # a seeded cell that disagrees with the original is refused too
+    (lab / "dev").rename(lab / "dev_bad")
+    (lab / "dev_ok").rename(lab / "dev")
+    g = sh[0] / "t6" / "V0_a.jsonl"
+    g.write_text(g.read_text().replace('"k": 0', '"k": 0 ', 1))
+    sys.argv = ["seed", "--label", "phi-4", "--part", "dev", "--shards", "0+2/3", "1/3"]
+    try:
+        SS.main()
+        raise AssertionError("seeding overwrote / accepted a differing shard cell")
+    except SystemExit as e:
+        assert e.code == 1
     run.ROOT, run.read_jsonl = old_root, old_read
-    print("shard split + merge checks: OK")
+    print("shard seed + split + merge checks: OK")
 
 
 def main():
