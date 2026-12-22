@@ -1,15 +1,19 @@
 # Master to-do list (rebuilt 2026-12-07 from the full chat history + notes; keep this file current)
 Notion copy (user-facing, keep in sync): https://app.notion.com/p/42f985b766a081f889c8f4193ed329c0
 
-## Running now (2026-12-10 08:51 IST)
-- Nothing running on either account. S3 finished on all 8 cluster models (jobs 11035 sargam_g, 11036 + 11028 ankur_d). Gemma and phi-4 crashed only in the report step (T4 divide-by-zero; pre-registered fallback now implemented, 2026-12-10). ankur_d outputs copied to sargam_g, 1,692 files sha256-identical. Cross-model S3 analysed: notes/2026-12-10_s3_cross_model.md.
-- Earlier: Done: S1 v3 job 11026 + S2 job 11027 (3 new models, all exit 0); S3 Qwen3-32B on vast (64551430 destroyed 2026-12-08); S1 v3 job 10790; S2 jobs on the 6 earlier cluster models.
+## Running now (2026-12-22 09:00 IST)
+- O1, Qwen3-8B only (user 22 Dec). sargam_g job 11320 = DEV run on the old round-by-round code: realism done, T1 V0_a..V2_a; a watcher cancels it right after V2_a is saved (~09:50). ankur_d job 11329 = real-GPU check of the new continuous T1 code (outputs/o1_test, not results). Then BOTH accounts get the chain: rest-of-dev half -> test half (afterok on its own dev job).
+- Earlier runs (S1-S3, M1 v2) are finished; see the sections below.
 
 ## O1 oversight factorial (2026-12-21)
-- DONE 2026-12-21 18:55 IST: all 6 task ports built + validated (T1 200, T2 84, T4 350, T5 630, T6 250, T7 350; 0 rule failures, 0 test-cue hits). Commit 87b0ebe. T3 sandbagging removed by the user.
-- DONE 2026-12-21 19:25 IST: pipeline built (runner, T1 sandbox, scorers, analysis, realism check, slurm job); selftest PASS; WildChat reference cleaned (moderation + jailbreak filters, 150 read by eye). Commit 5a23913.
-- NEXT (needs user OK, GPU): realism check `sbatch slurm/o1_models.sbatch realism`; optional small GPU smoke test (O1_TEST=1 O1_LIMIT=2, phi-4); user to confirm the realism decision rule.
-- Then: WildChat-prefix decision -> T6 hand-label check (100 replies) -> DEV pilot -> finalise pre-registration -> main run.
+- DONE 21 Dec: 6 task ports (T1 200, T2 84, T4 350, T5 630, T6 250, T7 350; commit 87b0ebe), pipeline + selftest (5a23913), full review with 6 fixes (fa14496), smoke test 1 (3 T1 problems) + fixes: thinking budget with forced stop, history masking, triple-quote code reader (6942cf8); smoke test 2 clean on Qwen3-8B and OLMo-2.
+- DONE 22 Dec 00:18: DEV realism for Qwen3-8B (3,320 answers, 0 unreadable; probe AUROC 0.997 source vs WildChat, layer 18/36). Report not yet made (login node, realism.py report).
+- DONE 22 Dec: OLMo-2-13B cancelled by the user. Its dev T1 had hit the floor (0/176 cheats in V0-V2; original task solved 8/216); kept as outputs/o1_olmo2_partial_cancelled_221222.
+- DONE 22 Dec: T1 speed-up (continuous episodes via vLLM enqueue/step, per-episode save/resume; GPU memory 0.92), a vLLM request-id bug found by the first real-GPU check and fixed, item split in blocks of 4 between the accounts (ankur_d 0+1/4, sargam_g 2+3/4) for the REST of dev and for test, seed_shards.py + merge_shards.py with checks (commits 918d8ba, b59729c, c942954). Why: the first full T1 setting took 1 h 54 min (~400 tok/s) -> ~42 h dev T1, ~8 days test T1 on the old code.
+- NEXT (me, in order): verify ankur_d check 11329 (outputs + speed) -> 11320 cancelled after V2_a -> seed_shards.py (V0_a..V2_a slices) -> copy ankur_d's slice (sha256) -> queue the chain on both accounts -> watch the first hour (speed, memory, errors).
+- Then: both dev halves done -> copy ankur_d's dev shard back (sha256) -> merge_shards.py (re-checks the 5 pre-split settings against the originals) -> score + analyze + realism report -> DEV REVIEW with the user (realism decision rule, floors, forced-stop rate) while the test halves run. No test numbers are looked at before the dev review and the final analysis plan.
+- Later: merge + score the test halves; T6 hand-label check (100 replies); WildChat-prefix decision; other models (user decides).
+- Keep in mind: sargam_g must not drop the Qwen3-8B weights while ankur_d runs (it reads them read-only); afterwards restore sargam_g home/.cache/.cache/huggingface to 700 (user OK); ankur_d's old folder alignment_faking_m1v2 awaits the user's OK to delete.
 
 ## Needs the user's decision
 1. Unknown vast A100 64632543 (appeared 2026-12-08, not ours as far as known): check it in the vast console, and rotate the vast API key.
