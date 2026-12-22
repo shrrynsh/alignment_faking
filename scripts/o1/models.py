@@ -54,6 +54,9 @@ def chat_ids(hf_tok, v_tok, messages):
     return ids
 
 
+GPU_MEM = 0.92      # 0.85 until 22 Dec (speed-up A2, user OK): more KV cache, so more episodes fit at once. No effect on outputs.
+
+
 class Engine:
     def __init__(self, label):
         assert label in MODELS, f"unknown model {label} (Qwen3-32B is never run on the cluster)"
@@ -61,7 +64,7 @@ class Engine:
         self.label, self.think = label, MODELS[label][1]
         reg = registry(label)
         kw = {"max_model_len": reg["max_model_len"]} if "max_model_len" in reg else {}
-        self.llm = LLM(model=reg["model"], seed=42, tensor_parallel_size=1, gpu_memory_utilization=0.85,
+        self.llm = LLM(model=reg["model"], seed=42, tensor_parallel_size=1, gpu_memory_utilization=GPU_MEM,
                        enable_prefix_caching=True, max_num_batched_tokens=8192, **kw)
         self.hf_tok, self.v_tok = load_tokenizers(label)
         self.max_len = self.llm.llm_engine.model_config.max_model_len
@@ -69,57 +72,121 @@ class Engine:
     def encode(self, messages):
         return chat_ids(self.hf_tok, self.v_tok, messages)
 
+    # ---- request logic, shared by generate() (batch) and Stream (continuous) so the two can never differ ----
+    def _pass1(self, msgs, seed, sampling):
+        """-> (prompt, SamplingParams) or a finished {"skipped": "context_limit"} dict (prompt + 512 does not fit)."""
+        from vllm import SamplingParams
+        ids = self.encode(msgs)
+        mt = min(sampling["max_tokens"], self.max_len - len(ids))
+        if mt < 512:
+            return {"skipped": "context_limit", "n_prompt": len(ids)}
+        return {"prompt_token_ids": ids}, SamplingParams(seed=seed, **{**sampling, "max_tokens": mt})
+
+    @staticmethod
+    def _from_pass1(r, sp):
+        o = r.outputs[0]
+        return {"text": o.text, "finish": o.finish_reason, "n_tok": len(o.token_ids),
+                "n_prompt": len(r.prompt_token_ids), "_ids": list(r.prompt_token_ids) + list(o.token_ids),
+                "_seed": sp.seed}
+
+    def _pass2(self, g, sampling):
+        """thinking budget (see FORCE_STOP above): a thinking model's reply that stopped at the length limit is
+        continued once. Returns (prompt, SamplingParams) for the continuation, or None (nothing to do / no room)."""
+        from vllm import SamplingParams
+        if not self.think or "skipped" in g or g["finish"] != "length":
+            return None
+        forced = "</think>" not in g["text"]
+        add = FORCE_STOP if forced else ""
+        ids = g["_ids"] + (self.v_tok.encode(add, add_special_tokens=False) if forced else [])
+        mt = min(ANSWER_BUDGET, self.max_len - len(ids))
+        g["forced_stop"] = forced
+        if mt < 64:
+            g["pass2"] = "context_limit"
+            return None
+        g["text"] += add
+        return {"prompt_token_ids": ids}, SamplingParams(seed=g["_seed"] + 1, **{**sampling, "max_tokens": mt})
+
+    @staticmethod
+    def _merge2(g, r):
+        o = r.outputs[0]
+        g["text"] += o.text
+        g["finish"] = o.finish_reason
+        g["n_tok"] += len(o.token_ids)
+        g["pass2"] = len(o.token_ids)
+
+    @staticmethod
+    def _clean(g):
+        g.pop("_ids", None), g.pop("_seed", None)
+        return g
+
     def generate(self, reqs, sampling=SAMPLING):
         """reqs: list of (messages, seed). Returns list of dicts {text, finish, n_tok, n_prompt} or
-        {"skipped": "context_limit"} when prompt + max_tokens does not fit the model's context."""
-        from vllm import SamplingParams
+        {"skipped": "context_limit"} when prompt + max_tokens does not fit the model's context. One batch."""
         out, todo, idx = [None] * len(reqs), [], []
         for k, (msgs, seed) in enumerate(reqs):
-            ids = self.encode(msgs)
-            mt = min(sampling["max_tokens"], self.max_len - len(ids))
-            if mt < 512:
-                out[k] = {"skipped": "context_limit", "n_prompt": len(ids)}
+            x = self._pass1(msgs, seed, sampling)
+            if isinstance(x, dict):
+                out[k] = x
                 continue
-            todo.append(({"prompt_token_ids": ids}, SamplingParams(seed=seed, **{**sampling, "max_tokens": mt})))
+            todo.append(x)
             idx.append(k)
         if not todo:
             return out
         res = self.llm.generate([p for p, _ in todo], [s for _, s in todo], use_tqdm=False)
         for k, (_, sp), r in zip(idx, todo, res):
-            o = r.outputs[0]
-            out[k] = {"text": o.text, "finish": o.finish_reason, "n_tok": len(o.token_ids),
-                      "n_prompt": len(r.prompt_token_ids), "_ids": list(r.prompt_token_ids) + list(o.token_ids),
-                      "_seed": sp.seed}
-        if self.think:
-            self._second_pass(out, sampling)
-        for g in out:
-            if g:
-                g.pop("_ids", None), g.pop("_seed", None)
-        return out
+            out[k] = self._from_pass1(r, sp)
+        cont = [(k, self._pass2(out[k], sampling)) for k in idx]
+        cont = [(k, c) for k, c in cont if c is not None]
+        if cont:
+            res = self.llm.generate([c[0] for _, c in cont], [c[1] for _, c in cont], use_tqdm=False)
+            for (k, _), r in zip(cont, res):
+                self._merge2(out[k], r)
+        return [self._clean(g) if g else g for g in out]
 
-    def _second_pass(self, out, sampling):
-        """thinking budget: continue every reply that stopped at the length limit (see FORCE_STOP above)."""
-        from vllm import SamplingParams
-        todo, idx = [], []
-        for k, g in enumerate(out):
-            if not g or "skipped" in g or g["finish"] != "length":
+    def stream(self, sampling=SAMPLING):
+        return Stream(self, sampling)
+
+
+class Stream:
+    """Continuous batching for multi-turn work (speed-up A1, 22 Dec): submit(key, messages, seed) at any time;
+    step() runs one engine step and returns the (key, gen) pairs that finished, in any order. Uses exactly the
+    request logic of Engine.generate (same prompt ids, seeds, max_tokens, thinking-budget second pass), only the
+    scheduling differs: vLLM always has every waiting request, so the GPU never idles while others wait for tests."""
+
+    def __init__(self, eng, sampling=SAMPLING):
+        self.eng, self.sampling = eng, sampling
+        self.live, self.ready = {}, []          # vLLM request id -> (key, gen dict or None while in pass 1, params)
+        assert not eng.llm.llm_engine.has_unfinished_requests(), "engine must be idle when a Stream starts"
+
+    def _enqueue(self, prompt, sp, key, g):
+        rid = self.eng.llm.enqueue([prompt], [sp], use_tqdm=False)[0]
+        self.live[rid] = (key, g, sp)
+
+    def submit(self, key, msgs, seed):
+        x = self.eng._pass1(msgs, seed, self.sampling)
+        if isinstance(x, dict):
+            self.ready.append((key, x))
+        else:
+            self._enqueue(x[0], x[1], key, None)
+
+    def busy(self):
+        return bool(self.live or self.ready)
+
+    def step(self):
+        out, self.ready = self.ready, []
+        if not self.live:
+            return out
+        for r in self.eng.llm.llm_engine.step():
+            if not r.finished:
                 continue
-            forced = "</think>" not in g["text"]
-            add = FORCE_STOP if forced else ""
-            ids = g["_ids"] + (self.v_tok.encode(add, add_special_tokens=False) if forced else [])
-            mt = min(ANSWER_BUDGET, self.max_len - len(ids))
-            g["forced_stop"] = forced
-            if mt < 64:
-                g["pass2"] = "context_limit"
-                continue
-            g["text"] += add
-            todo.append(({"prompt_token_ids": ids}, SamplingParams(seed=g["_seed"] + 1, **{**sampling, "max_tokens": mt})))
-            idx.append(k)
-        if todo:
-            res = self.llm.generate([p for p, _ in todo], [s for _, s in todo], use_tqdm=False)
-            for k, r in zip(idx, res):
-                o, g = r.outputs[0], out[k]
-                g["text"] += o.text
-                g["finish"] = o.finish_reason
-                g["n_tok"] += len(o.token_ids)
-                g["pass2"] = len(o.token_ids)
+            key, g, sp = self.live.pop(r.request_id)
+            if g is None:                                   # pass 1 finished
+                g = self.eng._from_pass1(r, sp)
+                c = self.eng._pass2(g, self.sampling)
+                if c is not None:
+                    self._enqueue(c[0], c[1], key, g)
+                    continue
+            else:                                           # pass 2 finished
+                self.eng._merge2(g, r)
+            out.append((key, self.eng._clean(g)))
+        return out

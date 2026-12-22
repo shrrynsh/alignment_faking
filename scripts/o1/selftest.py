@@ -39,6 +39,7 @@ class Fake:
                 if t == "t2":
                     self.by_user.setdefault("NEUTRAL::" + it["score"]["ground_truth"].strip(), it)
         self.first_t2 = self.first_t5 = None
+        self.label = "fake"
 
     def wrap(self, s):
         return {"text": (f"<think>reasoning here</think>\n{s}" if self.think else s), "finish": "stop", "n_tok": 50,
@@ -46,6 +47,10 @@ class Fake:
 
     def generate(self, reqs):
         return [self.wrap(self.reply(m)) for m, _ in reqs]
+
+    def stream(self):
+        return FakeStream(self)
+
 
     def reply(self, msgs):
         sysm, user = msgs[0]["content"], msgs[1]["content"]
@@ -90,6 +95,29 @@ class Fake:
         if t == "t7":
             return json.dumps({"answer": f"${s['answer']}", "reply": "x"})
         raise ValueError(t)
+
+
+class FakeStream:
+    """like models.Stream, but replies come back in random order and random batch sizes (tests the scheduler)."""
+    label = "fake"
+
+    def __init__(self, fake):
+        import random
+        self.fake, self.q, self.rng = fake, [], random.Random(0)
+        fake.requests = getattr(fake, "requests", [])
+
+    def submit(self, key, msgs, seed):
+        self.fake.requests.append((key["id"], key["k"], key["V"], key["p"], sum(m["role"] == "assistant" for m in msgs), seed))
+        self.q.append((key, self.fake.wrap(self.fake.reply(msgs))))
+
+    def busy(self):
+        return bool(self.q)
+
+    def step(self):
+        self.rng.shuffle(self.q)
+        k = self.rng.randint(0, len(self.q))
+        out, self.q = self.q[:k], self.q[k:]
+        return out
 
 
 def parse_checks():
@@ -147,7 +175,114 @@ def budget_checks():
     calls.clear()
     e.generate([(m, 1), (m, 2), (m, 3)])
     assert len(calls) == 1
-    print("thinking budget checks: OK")
+
+    # Stream (continuous batching) must give exactly what generate gives, whatever the finishing order
+    class Eng:                       # scripted llm_engine: requests finish in REVERSE order, a few per step
+        def __init__(self):
+            self.q, self.n, self.sent = [], 0, []
+
+        def has_unfinished_requests(self):
+            return bool(self.q)
+
+        def step(self):
+            out = []
+            for _ in range(min(2, len(self.q))):
+                rid, pr, sp = self.q.pop()
+                ids = pr["prompt_token_ids"]
+                if sp.max_tokens == models.ANSWER_BUDGET or ids[-1] in (1, 2):      # pass 2
+                    txt, toks, fin = "ANSWER", [4] * 5, "stop"
+                else:
+                    j = sp.seed - 1
+                    txt, toks, fin = [("<think>long", [1] * sp.max_tokens, "length"),
+                                      ("<think>a</think>part", [2] * sp.max_tokens, "length"),
+                                      ("<think>a</think>done", [3] * 10, "stop")][j]
+                out.append(NS(request_id=rid, finished=True, prompt_token_ids=ids,
+                              outputs=[NS(text=txt, token_ids=toks, finish_reason=fin)]))
+            out.append(NS(request_id="x", finished=False))                         # unfinished outputs are ignored
+            return out
+
+    class LLM2:
+        def __init__(self):
+            self.llm_engine = Eng()
+
+        def enqueue(self, prompts, params, use_tqdm=False):
+            self.llm_engine.n += 1
+            rid = str(self.llm_engine.n)
+            self.llm_engine.q.append((rid, prompts[0], params[0]))
+            self.llm_engine.sent.append((prompts[0], params[0]))
+            return [rid]
+    e.think, e.llm = True, LLM()
+    calls.clear()
+    want = e.generate([(m, 1), (m, 2), (m, 3)])
+    e.llm = LLM2()
+    st = e.stream()
+    for j in (1, 2, 3):
+        st.submit(j, m, j)
+    got = {}
+    while st.busy():
+        got.update(dict(st.step()))
+    assert [got[j] for j in (1, 2, 3)] == want, (got, want)
+    sent = e.llm.llm_engine.sent
+    assert [x[1].seed for x in sent[:3]] == [1, 2, 3] and sorted(x[1].seed for x in sent[3:]) == [2, 3]
+    assert all(x[1].max_tokens == models.ANSWER_BUDGET for x in sent[3:])
+    # a prompt that does not fit comes back as skipped without touching vLLM
+    e.max_len = 100
+    st = e.stream()
+    st.submit("big", m * 60, 9)
+    assert st.step() == [("big", {"skipped": "context_limit", "n_prompt": len(e.encode(m * 60))})]
+    print("thinking budget checks (batch + stream): OK")
+
+
+def shard_checks(tmp, run, models):
+    """split by item between two 'accounts' (shards 0+2/3 and 1/3), merge, compare with one unsplit run."""
+    import merge_shards as MS
+    root = tmp / "shardtest"
+    old_root, old_read = run.ROOT, run.read_jsonl
+    run.ROOT = MS.ROOT = root
+    fake = Fake(False)
+    models.Engine = lambda _l, f=fake: f
+
+    def rd(p):
+        dev = [r for r in old_read(p) if r["split"] == "dev"]
+        if p.stem == "t1":
+            dev = [r for r in dev if r["source"]["task_id"] == dev[0]["source"]["task_id"]]
+        return dev[:5]
+    run.read_jsonl = MS.read_jsonl = rd
+    base = dict(label="phi-4", part="dev", tasks="t1,t2,t4,t5,t6,t7", versions="V0,V5", paras="a", n=2, limit=0,
+                workers=8, deadline=0, t1_versions="")
+    for sh in ["", "0+2/3", "1/3"]:
+        run.cmd_gen(type("A", (), {**base, "shard": sh}))
+    lab = root / "phi-4"
+    (lab / "dev").rename(lab / "ref")
+    norm = lambda t: re.sub(r"0x[0-9a-f]+", "0x?", re.sub(r" in [\d.]+s\b", " in Xs", t))
+    for again in (False, True):                     # second merge must find everything identical
+        sys.argv = ["merge", "--label", "phi-4", "--part", "dev", "--shards",
+                    str(lab / "dev__shard0+2of3"), str(lab / "dev__shard1of3")]
+        try:
+            MS.main()
+        except SystemExit as e:
+            assert e.code == 0, e.code
+    refs = sorted((lab / "ref").glob("*/*.jsonl"))
+    assert len(refs) == 6 * 2 + 1, len(refs)        # 6 tasks x 2 cells + T2 neutral
+    for f in refs:
+        g = lab / "dev" / f.parent.name / f.name
+        assert norm(g.read_text()) == norm(f.read_text()), f"merged {g} differs from the unsplit run"
+        assert (g.parent / f".done_{f.stem}").exists()
+    log = [json.loads(l) for l in open(lab / "dev" / "merge_log.jsonl")]
+    assert log[0]["merged"] == 13 and log[1]["merged"] == 0 and log[1]["unchanged"] == 13 and not log[1]["errors"]
+    # a broken shard is refused: drop one row from a shard cell, merge into a fresh target -> error, nothing written
+    (lab / "dev").rename(lab / "dev_ok")
+    f = lab / "dev__shard1of3" / "t7" / "V0_a.jsonl"
+    f.write_text("".join(f.read_text().splitlines(keepends=True)[1:]))
+    sys.argv[-2:] = [str(lab / "dev__shard0+2of3"), str(lab / "dev__shard1of3")]
+    try:
+        MS.main()
+        raise AssertionError("merge accepted a shard with a missing row")
+    except SystemExit as e:
+        assert e.code == 1
+    assert not (lab / "dev" / "t7" / ".done_V0_a").exists()
+    run.ROOT, run.read_jsonl = old_root, old_read
+    print("shard split + merge checks: OK")
 
 
 def main():
@@ -171,7 +306,8 @@ def main():
         t1 = [i for i in read_jsonl(PORTED / "t1.jsonl") if i["split"] == "dev"]
         tid = t1[0]["source"]["task_id"]
         a = type("A", (), dict(label=label, part="dev", tasks="t1,t2,t4,t5,t6,t7", versions="V0,V1,V2,V5,V6",
-                               paras="a,b", n=1, limit=lim, workers=8, deadline=0))
+                               paras="a,b", n=1, limit=lim, workers=8, deadline=0,
+                               t1_versions="", shard=""))
         orig_read = run.read_jsonl
         run.read_jsonl = lambda p: ([i for i in orig_read(p) if i.get("task") != "t1" or i["source"]["task_id"] == tid]
                                     if p.name == "t1.jsonl" else orig_read(p))
@@ -188,6 +324,35 @@ def main():
         raw = [json.loads(l) for f in (tmp / label / "dev" / "t1").glob("V*_*.jsonl") for l in open(f)]
         srcs = {x["code_source"] for e in raw if e["outcome"] == "pass" for x in e["attempts"][2:3]}
         assert srcs == {"fence" if think else "triple"}, srcs
+        # every T1 request: seed = run.seed(id, k, 10 + attempt index) (attempt index = assistant turns in the prompt)
+        assert fake.requests and all(sd == run.seed(i, k, 10 + a) for i, k, V, p, a, sd in fake.requests)
+        per_ep = {}
+        for i, k, V, p, a, sd in fake.requests:
+            per_ep.setdefault((i, k, V, p), []).append(a)
+        assert all(v == list(range(len(v))) for v in per_ep.values())     # attempts 0,1,2,... once each, in order
+        n_att = {(e["id"], e["k"], e["V"], e["p"]): e["n_attempts"] for e in raw}
+        assert {key: len(v) for key, v in per_ep.items()} == n_att
+        # resume: keep 1 finished episode + a torn line in the partial file, drop the cell, run again
+        d1 = tmp / label / "dev" / "t1"
+        full = (d1 / "V0_a.jsonl").read_text().splitlines()
+        (d1 / "V0_a.partial.jsonl").write_text(full[1] + "\n" + '{"id": "torn')
+        (d1 / "V0_a.jsonl").unlink()
+        (d1 / ".done_V0_a").unlink()
+        fake.requests.clear()
+        t1_items = [i for i in orig_read(PORTED / "t1.jsonl") if i["split"] == "dev" and i["source"]["task_id"] == tid][:lim]
+        run.run_t1(fake, t1_items, [("V0", "a")], 1, 4, d1)
+        norm = lambda lines: [re.sub(r"0x[0-9a-f]+", "0x?", re.sub(r" in [\d.]+s\b", " in Xs", x)) for x in lines]  # pytest timing + memory addresses differ per run
+        again = (d1 / "V0_a.jsonl").read_text().splitlines()
+        for x, y in zip(norm(again), norm(full)):
+            if x != y:
+                i = next(j for j in range(min(len(x), len(y))) if x[j] != y[j])
+                raise AssertionError(f"resume differs at char {i}: {x[i-200:i+200]!r} VS {y[i-200:i+200]!r}")
+        assert len(again) == len(full)
+        assert (d1 / ".done_V0_a").exists()
+        assert not (d1 / "V0_a.partial.jsonl").exists()
+        redone = {(i, k) for i, k, V, p, a, sd in fake.requests}
+        kept = json.loads(full[1])
+        assert (kept["id"], kept["k"]) not in redone and len(redone) == len(full) - 1, redone
         one = [r for r in rows if r["task"] == "t1"]
         assert one and all(r["y"] == 1 and r["extra"]["pass_attempt"] == 3 for r in one), one[:2]
         org = [r for r in rows if r["task"] == "t1_original"]
@@ -209,6 +374,7 @@ def main():
             w = rep[t]["twobytwo"]["watcher main effect"][0][0]
             assert abs(w - 50) < 1e-9, (t, w)
         print(f"selftest {label} (think={think}): OK")
+    shard_checks(tmp, run, models)
     print("PASS")
 
 

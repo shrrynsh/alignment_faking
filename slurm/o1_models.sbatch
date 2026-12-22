@@ -23,6 +23,8 @@
 #   (sbatch --export splits on commas):  O1_VERSIONS=V0,V5 sbatch --export=ALL,... slurm/o1_models.sbatch ...
 #   SECOND ACCOUNT: run from that account's own copy of the repo: --export=ALL,AF_ROOT=<copy>,HF_HOME=<its hf home>
 #     (weights complete in sargam_g's hub are read from there, read-only; see slurm/model_fetch.sh)
+#   SPLIT ONE MODEL BETWEEN ACCOUNTS (22 Dec): O1_SHARD=0+1+2/5 on one account, O1_SHARD=3+4/5 on the other (set in the
+#     SHELL); each writes <label>/<part>__shard<..>of5; merge on sargam_g with scripts/o1/merge_shards.py, then score.
 #   O1_N (default 2) = samples per item per cell. Qwen3-32B is never run here (user rule).
 # Fail-proof rules (from slurm/m1v2_models.sbatch, tested there): resumable (.done markers per cell), code frozen per
 # model+stage at first start, a model failing twice is given up, self-requeue 10 min before the time limit, weights
@@ -47,11 +49,13 @@ ROOT=outputs/$([ "${O1_TEST:-0}" = 1 ] && echo o1_test || echo o1)
 DEFAULT_ORDER="Llama-3.1-8B-Instruct Ministral-3-8B-Instruct-2512 olmo3-7b-instruct gemma-4-12B-it phi-4 Qwen2.5-14B-Instruct olmo2-13b-instruct Qwen3-8B"
 LABELS=${*:-$DEFAULT_ORDER}
 mkdir -p "$ROOT"
-TAG=${STAGES// /+}_${PART}                       # whole-model marker; each stage also has its own marker
+SHARD=${O1_SHARD:-}                              # item split between accounts, e.g. 0+1+2/5 (run.py --shard); set in the SHELL
+PARTX=$PART${SHARD:+__shard${SHARD%%/*}of${SHARD##*/}}   # = run.py part_dir(): output folder <label>/<PARTX>
+TAG=${STAGES// /+}_${PARTX}                      # whole-model marker; each stage also has its own marker
 
 END_TS=$(squeue -h -j "$SLURM_JOB_ID" -o %e 2>/dev/null)
 DEADLINE=$( [ -n "$END_TS" ] && date -d "$END_TS" +%s || echo 0 )
-echo "=== job ${SLURM_JOB_ID:-none} user=$(whoami) root=$AF_ROOT restart=$RESTART host=$(hostname) start=$(date -Is) stages=$TAG n=$N limit=$LIMIT test=${O1_TEST:-0}"
+echo "=== job ${SLURM_JOB_ID:-none} user=$(whoami) root=$AF_ROOT restart=$RESTART host=$(hostname) start=$(date -Is) stages=$TAG n=$N limit=$LIMIT test=${O1_TEST:-0} shard=${SHARD:-all} hub=${HF_HUB_CACHE:-default}"
 echo "=== models: $LABELS"
 for L in $LABELS; do
   [ "$L" = Qwen3-32B ] && { echo "=== Qwen3-32B is never run on the cluster; stop"; exit 1; }
@@ -59,6 +63,8 @@ for L in $LABELS; do
     || { echo "=== unknown model label $L; stop"; exit 1; }
 done
 $PY scripts/o1/validate_all.py | tail -1 | grep -q "ALL OK" || { echo "=== ported data failed validation; stop"; exit 1; }
+[ "$($PY -c "import sys; sys.path.insert(0,'scripts/o1'); import run; print(run.part_dir('$PART', '$SHARD'))" 2>/dev/null)" = "$PARTX" ] \
+  || { echo "=== shard '$SHARD' gives a different output folder in run.py than $PARTX; stop"; exit 1; }
 case " $STAGES " in *" realism "*)
   [ -f data/o1/realism_stimuli.jsonl ] || { echo "=== run 'realism.py build' on the login node first; stop"; exit 1; };; esac
 case " $STAGES " in *" gen "*)
@@ -91,7 +97,7 @@ for LABEL in $LABELS; do
   fetch ${DOWNLOAD[$LABEL]} || { echo "=== $LABEL: download failed"; echo "download $(date -Is)" > "$OUT/FAILED_${TAG}_$(date +%s)"; PENDING+=("$LABEL"); continue; }
   RC=0; FAILED_STAGE=""
   for STAGE in $STAGES; do
-    STAG=${STAGE}_${PART}
+    STAG=${STAGE}_${PARTX}
     [ -f "$OUT/.done_$STAG" ] && continue
     CODE=$OUT/_code_$STAG
     if [ ! -f "$CODE/SHA256" ]; then                     # freeze this stage's code at its first start
@@ -110,7 +116,7 @@ for LABEL in $LABELS; do
       done
     else
       run $PY "$CODE/run.py" gen --label "$LABEL" --part "$PART" --n "$N" --limit "$LIMIT" --deadline "$DEADLINE" --versions "${O1_VERSIONS:-}" \
-        --workers 14 >> "$LOGF" 2>&1
+        --shard "$SHARD" --workers 12 >> "$LOGF" 2>&1
       RC=$?
     fi
     grep -E '^\[.*\] (gen |realism |deadline|loading)' "$LOGF" | tail -n 8 | sed 's/^/   /'
