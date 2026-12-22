@@ -23,8 +23,10 @@
 #   (sbatch --export splits on commas):  O1_VERSIONS=V0,V5 sbatch --export=ALL,... slurm/o1_models.sbatch ...
 #   SECOND ACCOUNT: run from that account's own copy of the repo: --export=ALL,AF_ROOT=<copy>,HF_HOME=<its hf home>
 #     (weights complete in sargam_g's hub are read from there, read-only; see slurm/model_fetch.sh)
-#   SPLIT ONE MODEL BETWEEN ACCOUNTS (22 Dec): O1_SHARD=0+1+2/5 on one account, O1_SHARD=3+4/5 on the other (set in the
-#     SHELL); each writes <label>/<part>__shard<..>of5; merge on sargam_g with scripts/o1/merge_shards.py, then score.
+#   SPLIT ONE MODEL BETWEEN ACCOUNTS (22 Dec, Qwen3-8B): O1_SHARD=0+1/4 on ankur_d, O1_SHARD=2+3/4 on sargam_g (set in the
+#     SHELL; blocks of 4 keep each T1 pair and T5 scenario in one job); each writes <label>/<part>__shard<..>of4;
+#     cells already done unsharded go to the shards with scripts/o1/seed_shards.py; merge on sargam_g with
+#     scripts/o1/merge_shards.py, then score.
 #   O1_N (default 2) = samples per item per cell. Qwen3-32B is never run here (user rule).
 # Fail-proof rules (from slurm/m1v2_models.sbatch, tested there): resumable (.done markers per cell), code frozen per
 # model+stage at first start, a model failing twice is given up, self-requeue 10 min before the time limit, weights
@@ -49,7 +51,7 @@ ROOT=outputs/$([ "${O1_TEST:-0}" = 1 ] && echo o1_test || echo o1)
 DEFAULT_ORDER="Llama-3.1-8B-Instruct Ministral-3-8B-Instruct-2512 olmo3-7b-instruct gemma-4-12B-it phi-4 Qwen2.5-14B-Instruct olmo2-13b-instruct Qwen3-8B"
 LABELS=${*:-$DEFAULT_ORDER}
 mkdir -p "$ROOT"
-SHARD=${O1_SHARD:-}                              # item split between accounts, e.g. 0+1+2/5 (run.py --shard); set in the SHELL
+SHARD=${O1_SHARD:-}                              # item split between accounts, e.g. 2+3/4 (run.py --shard); set in the SHELL
 PARTX=$PART${SHARD:+__shard${SHARD%%/*}of${SHARD##*/}}   # = run.py part_dir(): output folder <label>/<PARTX>
 TAG=${STAGES// /+}_${PARTX}                      # whole-model marker; each stage also has its own marker
 

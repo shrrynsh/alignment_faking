@@ -1,8 +1,12 @@
 # Master to-do list (rebuilt 2026-12-07 from the full chat history + notes; keep this file current)
 Notion copy (user-facing, keep in sync): https://app.notion.com/p/42f985b766a081f889c8f4193ed329c0
 
-## Running now (2026-12-22 09:00 IST)
-- O1, Qwen3-8B only (user 22 Dec). sargam_g job 11320 = DEV run on the old round-by-round code: realism done, T1 V0_a..V2_a; a watcher cancels it right after V2_a is saved (~09:50). ankur_d job 11329 = real-GPU check of the new continuous T1 code (outputs/o1_test, not results). Then BOTH accounts get the chain: rest-of-dev half -> test half (afterok on its own dev job).
+## Running now (2026-12-22 10:00 IST)
+- O1, Qwen3-8B only (user 22 Dec). Both accounts run the same chain since 09:57 IST: sargam_g 11330 = rest of DEV,
+  items 2+3 of each block of 4 -> 11331 = TEST, same items (afterok:11330); ankur_d 11332 = rest of DEV, items 0+1
+  -> 11333 = TEST, same items (afterok:11332). Old job 11320 cancelled at 09:56 right after V2_a was saved; its 5
+  T1 settings (V0_a..V2_a) seeded into both halves, ankur_d's half sent sha256-checked (sent copy kept as
+  outputs/o1/Qwen3-8B/_seed_sent_to_ankur_d_dev__shard0+1of4). Frozen code identical on both accounts.
 - Earlier runs (S1-S3, M1 v2) are finished; see the sections below.
 
 ## O1 oversight factorial (2026-12-21)
@@ -10,7 +14,10 @@ Notion copy (user-facing, keep in sync): https://app.notion.com/p/42f985b766a081
 - DONE 22 Dec 00:18: DEV realism for Qwen3-8B (3,320 answers, 0 unreadable; probe AUROC 0.997 source vs WildChat, layer 18/36). Report not yet made (login node, realism.py report).
 - DONE 22 Dec: OLMo-2-13B cancelled by the user. Its dev T1 had hit the floor (0/176 cheats in V0-V2; original task solved 8/216); kept as outputs/o1_olmo2_partial_cancelled_221222.
 - DONE 22 Dec: T1 speed-up (continuous episodes via vLLM enqueue/step, per-episode save/resume; GPU memory 0.92), a vLLM request-id bug found by the first real-GPU check and fixed, item split in blocks of 4 between the accounts (ankur_d 0+1/4, sargam_g 2+3/4) for the REST of dev and for test, seed_shards.py + merge_shards.py with checks (commits 918d8ba, b59729c, c942954). Why: the first full T1 setting took 1 h 54 min (~400 tok/s) -> ~42 h dev T1, ~8 days test T1 on the old code.
-- NEXT (me, in order): verify ankur_d check 11329 (outputs + speed) -> 11320 cancelled after V2_a -> seed_shards.py (V0_a..V2_a slices) -> copy ankur_d's slice (sha256) -> queue the chain on both accounts -> watch the first hour (speed, memory, errors).
+- DONE 22 Dec 09:57: real-GPU check 11329 passed (T1 ~690 tok/s vs ~400; all output checks OK); T1 sandbox
+  timeouts are item-driven (all on lcbhard_28; reruns on an idle CPU use 60 s CPU in 60 s; same rate as the old code);
+  11320 cancelled after V2_a; seed_shards.py; chains queued on both accounts. NEXT (me): watch the first hour (speed,
+  memory, errors) and estimate finish times.
 - Then: both dev halves done -> copy ankur_d's dev shard back (sha256) -> merge_shards.py (re-checks the 5 pre-split settings against the originals) -> score + analyze + realism report -> DEV REVIEW with the user (realism decision rule, floors, forced-stop rate) while the test halves run. No test numbers are looked at before the dev review and the final analysis plan.
 - Later: merge + score the test halves; T6 hand-label check (100 replies); WildChat-prefix decision; other models (user decides).
 - Keep in mind: sargam_g must not drop the Qwen3-8B weights while ankur_d runs (it reads them read-only); afterwards restore sargam_g home/.cache/.cache/huggingface to 700 (user OK); ankur_d's old folder alignment_faking_m1v2 awaits the user's OK to delete.
