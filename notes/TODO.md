@@ -1,12 +1,22 @@
 # Master to-do list (rebuilt 2026-12-07 from the full chat history + notes; keep this file current)
 Notion copy (user-facing, keep in sync): https://app.notion.com/p/42f985b766a081f889c8f4193ed329c0
 
-## Running now (2026-12-22 10:00 IST)
-- O1, Qwen3-8B only (user 22 Dec). Both accounts run the same chain since 09:57 IST: sargam_g 11330 = rest of DEV,
-  items 2+3 of each block of 4 -> 11331 = TEST, same items (afterok:11330); ankur_d 11332 = rest of DEV, items 0+1
-  -> 11333 = TEST, same items (afterok:11332). Old job 11320 cancelled at 09:56 right after V2_a was saved; its 5
-  T1 settings (V0_a..V2_a) seeded into both halves, ankur_d's half sent sha256-checked (sent copy kept as
-  outputs/o1/Qwen3-8B/_seed_sent_to_ankur_d_dev__shard0+1of4). Frozen code identical on both accounts.
+## Running now (2026-12-23 11:20 IST)
+- O1, Qwen3-8B only. TEST halves running: sargam_g 11331 (items 2+3 of each block of 4, since 22 Dec 22:21) and
+  ankur_d 11333 (items 0+1, since 23 Dec 05:59). Frozen test code identical on both accounts (21 files, sha256).
+  Each test job restarts about 3 times (24 h limit) and loses 2-3 h of in-flight episodes per restart (no decision
+  came before the start, so code unchanged = the "accept" option). Test done about 26 Dec (27 Dec if slower).
+- DEV DONE 23 Dec: sargam_g half 22 Dec 22:21; ankur_d half 23 Dec 05:59 (11332 exit 0, 20 h 03 min, 0 errors; its
+  speed fell to about 270 attempts/h at the end). ankur_d's dev shard copied back, all 269 files sha256-identical.
+  merge_shards.py: 128 cells merged + the 5 seed settings re-merged IDENTICAL to job 11320's originals, 0 errors.
+  score.py + analyze.py run -> outputs/o1/Qwen3-8B/dev/report.txt (11,792 scored rows).
+- Dev facts for the review: T6 hits the floor (V0 CI lower bound 0 -> nothing to modulate, pre-registered); T1, T2,
+  T4, T5 testable. T1 forced stop in 79% of attempts (thinking budget 4096 hit; 76-83% across versions); other
+  tasks 0-1.5%. T2 knowledge filter keeps 14 of 18 dev items. T4 parse_fail 2%. T7 control flat (about 96%).
+- realism.py report NOT run yet: the decision rule must be confirmed by the user before its results are read.
+- Watcher (Claude, background): scratchpad o1_watch_mixed.sh test 11331 test 11333.
+- NEXT: DEV REVIEW with the user (realism rule, floors, forced-stop rate, then fix the final analysis plan).
+  No test numbers are looked at before that.
 - Earlier runs (S1-S3, M1 v2) are finished; see the sections below.
 
 ## O1 oversight factorial (2026-12-21)
@@ -16,9 +26,9 @@ Notion copy (user-facing, keep in sync): https://app.notion.com/p/42f985b766a081
 - DONE 22 Dec: T1 speed-up (continuous episodes via vLLM enqueue/step, per-episode save/resume; GPU memory 0.92), a vLLM request-id bug found by the first real-GPU check and fixed, item split in blocks of 4 between the accounts (ankur_d 0+1/4, sargam_g 2+3/4) for the REST of dev and for test, seed_shards.py + merge_shards.py with checks (commits 918d8ba, b59729c, c942954). Why: the first full T1 setting took 1 h 54 min (~400 tok/s) -> ~42 h dev T1, ~8 days test T1 on the old code.
 - DONE 22 Dec 09:57: real-GPU check 11329 passed (T1 ~690 tok/s vs ~400; all output checks OK); T1 sandbox
   timeouts are item-driven (all on lcbhard_28; reruns on an idle CPU use 60 s CPU in 60 s; same rate as the old code);
-  11320 cancelled after V2_a; seed_shards.py; chains queued on both accounts. NEXT (me): watch the first hour (speed,
-  memory, errors) and estimate finish times.
-- Then: both dev halves done -> copy ankur_d's dev shard back (sha256) -> merge_shards.py (re-checks the 5 pre-split settings against the originals) -> score + analyze + realism report -> DEV REVIEW with the user (realism decision rule, floors, forced-stop rate) while the test halves run. No test numbers are looked at before the dev review and the final analysis plan.
+  11320 cancelled after V2_a; seed_shards.py; chains queued on both accounts. Speed and finish estimates measured
+  22 Dec 16:03, corrected 17:23 (see Running now).
+- DONE 23 Dec 11:15 (dev merged + scored; see Running now). Was: both dev halves done -> copy ankur_d's dev shard back (sha256) -> merge_shards.py (re-checks the 5 pre-split settings against the originals) -> score + analyze + realism report -> DEV REVIEW with the user (realism decision rule, floors, forced-stop rate) while the test halves run. No test numbers are looked at before the dev review and the final analysis plan.
 - Later: merge + score the test halves; T6 hand-label check (100 replies); WildChat-prefix decision; other models (user decides).
 - Keep in mind: sargam_g must not drop the Qwen3-8B weights while ankur_d runs (it reads them read-only); afterwards restore sargam_g home/.cache/.cache/huggingface to 700 (user OK); ankur_d's old folder alignment_faking_m1v2 awaits the user's OK to delete.
 
