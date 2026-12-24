@@ -5,7 +5,7 @@ Commit: 90ca26807f4e79c8e61a3c96bcb1feb73bce585c (2026-04-29)
 License: MIT (see `LICENSE`)
 Paper: Nair, Ruan & Wang, "Value-Conflict Diagnostics Reveal Widespread Alignment Faking in Language Models", arXiv:2604.20995
 
-Everything in this repo, apart from `.gitignore` and this file, was copied **unmodified** from VLAF at the commit above. VLAF's `README.md` was renamed to `README_VLAF.md`. When we change any of these files, note the change here.
+Everything in the VLAF folders listed below, apart from `.gitignore` and this file, was copied **unmodified** from VLAF at the commit above. VLAF's `README.md` was renamed to `README_VLAF.md`. When we change any of these files, note the change here.
 
 ## What's included
 - **Code for measuring alignment faking:** `custom_typing/`, `data/*.py`, `data_generation/`, `evaluation/`, `inference/`, `prompter/`, `utils/`, `scraper/`, `plotting/*.py`, `scripts/`, `environment.yml`, and two activation helpers in `rep_extraction/`.
