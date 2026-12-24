@@ -15,6 +15,24 @@ Notion copy (user-facing, keep in sync): https://app.notion.com/p/42f985b766a081
   tasks 0-1.5%. T2 knowledge filter keeps 14 of 18 dev items. T4 parse_fail 2%. T7 control flat (about 96%).
 - realism.py report NOT run yet: the decision rule must be confirmed by the user before its results are read.
 - Watcher (Claude, background): scratchpad o1_watch_mixed.sh test 11331 test 11333.
+- H100 helper (user 23 Dec: "keep checking h100 and queue whenever enough memory"; chose "split + calibration"):
+  a shared H100 NVL (not a cluster node); all our files stay in one agreed folder there (user rule). Same packages as
+  the cluster (vLLM 0.34.0, torch 2.14.0+cu130 via NVIDIA cuda-compat-13 on driver 550; Python 3.11.14 vs 3.11.18),
+  frozen code sha256-identical, weights b968826d sha256-checked. Launcher run_gpu_mem.py changes only
+  gpu_memory_utilization and the sandbox mount (/home read-only instead of /home2). Controller
+  outputs/o1/Qwen3-8B/h100_ctl.py (ledger h100_ledger.jsonl, log h100_ctl.log; outputs/ is not in git), polls every
+  10 min. Claimed 23 Dec 23:30 IST: V9_a,V9_b,V10_a,V10_b of BOTH halves (placeholder .done markers "H100 CLAIM");
+  a claim takes effect only after that half's cluster job restarts.
+  - CALIBRATION (rerun of sargam_g's finished V0_a, kept out of the results) PASSED 24 Dec 03:29 under the
+    pre-registered rule, but only just: cheat 35.4% H100 vs 30.5% cluster, +4.9 pts (95% CI -0.6 to +10.4; limit 5);
+    timeout share -0.3 pts (CI -2.0 to +1.3); mean attempts -0.43 (CI -0.81 to -0.07, reported only).
+    CAVEAT for the paper: machine is fully confounded with V9/V10 on T1 -> report provenance per cell and a
+    sensitivity check (V9/V10 T1 shifted by -4.9 pts).
+  - Bugs fixed 24 Dec: launch `&` backgrounded the whole && chain (controller blocked 3 h); busy check never matched
+    (pgrep wanted a full path; now /proc/<pid>/cwd) -> could have double-launched; start() now refuses if busy.
+  - 24 Dec 10:12 user paused the H100; 12:08 resumed. User rule: always leave >= 45 GiB free on the H100 for their
+    own job (RESERVE_GB=45, HEADROOM 1.5). ankur_d half V9/V10 running there (52 of 656 episodes saved before
+    restart); sargam_g half V9/V10 follow after its cluster restart (~21:44 IST 24 Dec).
 - NEXT: DEV REVIEW with the user (realism rule, floors, forced-stop rate, then fix the final analysis plan).
   No test numbers are looked at before that.
 - Earlier runs (S1-S3, M1 v2) are finished; see the sections below.
