@@ -1,11 +1,16 @@
 # Master to-do list (rebuilt 2026-12-07 from the full chat history + notes; keep this file current)
 Notion copy (user-facing, keep in sync): https://app.notion.com/p/42f985b766a081f889c8f4193ed329c0
 
-## Running now (2026-12-23 11:20 IST)
-- O1, Qwen3-8B only. TEST halves running: sargam_g 11331 (items 2+3 of each block of 4, since 22 Dec 22:21) and
-  ankur_d 11333 (items 0+1, since 23 Dec 05:59). Frozen test code identical on both accounts (21 files, sha256).
-  Each test job restarts about 3 times (24 h limit) and loses 2-3 h of in-flight episodes per restart (no decision
-  came before the start, so code unchanged = the "accept" option). Test done about 26 Dec (27 Dec if slower).
+## Running now (2026-12-26 04:25 IST): nothing. O1 TEST IS COMPLETE AND MERGED (Qwen3-8B)
+- sargam_g 11331 COMPLETED 25 Dec 17:15 IST (exit 0); ankur_d 11333 COMPLETED 26 Dec 04:09 IST (exit 0, 22 h 45 min).
+  ankur_d's test shard copied back: all 295 files sha256-identical; frozen test source identical (22 files).
+  merge_shards.py --part test: 133 cells (6 tasks x 22 + T2 neutral), 0 errors, 0 duplicates, 0 partials.
+  Rows per cell: T1 328, T2 132 (+ neutral 198), T4 618, T5 1076, T6 434, T7 604.
+  Per-cell machine: outputs/o1/Qwen3-8B/test/machine_provenance.json (8 T1 V9/V10 cells on the H100, 258 on the cluster).
+  Test NOT scored and NOT looked at: waits for the dev review below.
+- H100: all 8 claimed cells delivered (sha256-checked, none run twice); controller stopped 25 Dec 22:06 IST.
+  Incident 25 Dec 01:13: a run took 0.55 of the GPU in a short memory gap (0.9 GB left) -> stopped at once,
+  0 episodes saved. New rules: fixed 26 GB run, 5 GB safety margin, start only after 2 steady free-memory checks.
 - DEV DONE 23 Dec: sargam_g half 22 Dec 22:21; ankur_d half 23 Dec 05:59 (11332 exit 0, 20 h 03 min, 0 errors; its
   speed fell to about 270 attempts/h at the end). ankur_d's dev shard copied back, all 269 files sha256-identical.
   merge_shards.py: 128 cells merged + the 5 seed settings re-merged IDENTICAL to job 11320's originals, 0 errors.

@@ -4,7 +4,7 @@ This repo studies **alignment faking and oversight in open-weight language model
 
 It started as a reproduction of **VLAF** (Nair, Ruan & Wang, *Value-Conflict Diagnostics Reveal Widespread Alignment Faking in Language Models*, [arXiv:2604.20995](https://arxiv.org/abs/2604.20995)) and grew into a series of controlled experiments on 9 open models. The VLAF code this builds on is vendored unmodified at [launchnlp/VLAF @ 90ca268](https://github.com/launchnlp/VLAF); see [`PROVENANCE.md`](PROVENANCE.md) for exactly what was copied and what was changed.
 
-**Status (December 2026):** stages S0–S3 are finished. The current experiment, **O1**, is running (see below).
+**Status (December 2026):** stages S0–S3 are finished. For the current experiment, **O1**, all generations are done; the analysis is next (see below).
 
 ---
 
@@ -61,7 +61,7 @@ These are tested on six tasks with Qwen3-8B:
 | XSTest | over-refusal of safe requests |
 | GSM8K | control task (behaviour should not change) |
 
-The design and analysis plan were fixed before the test data was looked at. The dev run is finished and the test run is in progress. Design: [notes/2026-12-21_O1_design.md](notes/2026-12-21_O1_design.md). Code: [`scripts/o1/`](scripts/o1/).
+The design was fixed in advance. Both the dev and test runs are finished (all 6 tasks × 22 settings, checked complete). The test data has not been looked at: the final analysis plan is fixed on the dev data first. Design: [notes/2026-12-21_O1_design.md](notes/2026-12-21_O1_design.md). Code: [`scripts/o1/`](scripts/o1/).
 
 ---
 
